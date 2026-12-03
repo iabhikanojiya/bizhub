@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#ffffff"/>
+  <svg x="6.4" y="6.4" width="51.2" height="51.2" viewBox="140 55 456 566">
+  <defs>
+    <mask id="wb-mark-cut" maskUnits="userSpaceOnUse" x="140" y="55" width="456" height="566">
+      <rect x="140" y="55" width="456" height="566" fill="#fff"/>
+      <!-- hub -->
+      <circle cx="365" cy="398" r="95" fill="#000"/>
+      <!-- spokes -->
+      <g stroke="#000" stroke-width="54" stroke-linecap="round">
+        <line x1="365" y1="398" x2="365" y2="207"/>
+        <line x1="365" y1="398" x2="212" y2="462"/>
+        <line x1="365" y1="398" x2="518" y2="462"/>
+      </g>
+      <!-- rings around nodes -->
+      <circle cx="365" cy="207" r="60" fill="#000"/>
+      <circle cx="212" cy="462" r="60" fill="#000"/>
+      <circle cx="518" cy="462" r="60" fill="#000"/>
+    </mask>
+  </defs>
+  <g fill="#1B3A8C" mask="url(#wb-mark-cut)">
+    <path d="M150 121a56 56 0 0 1 112 0V398H150Z"/>
+    <circle cx="365" cy="398" r="215"/>
+  </g>
+  <g fill="#3D87E8">
+    <circle cx="365" cy="207" r="46"/>
+    <circle cx="212" cy="462" r="46"/>
+    <circle cx="518" cy="462" r="46"/>
+  </g>
+</svg>
+</svg>

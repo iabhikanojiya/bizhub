@@ -11,8 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CATEGORY_MAP } from "@/lib/constants";
-import { LOCATIONS } from "@/lib/constants";
+import { CATEGORIES, CATEGORY_MAP, INDUSTRIES, LOCATIONS } from "@/lib/constants";
+import { ChipSelect } from "@/components/ui/chip-select";
 import { normalizePhone } from "@/lib/phone";
 import { PageHeader } from "@/components/layout/page-parts";
 import { createClient } from "@/lib/supabase/client";
@@ -29,11 +29,17 @@ type ContractorRow = {
   description: string | null;
   worker_capacity: number | null;
   experience_years: number | null;
+  industries_served: string[] | null;
+  /** Category slugs, from contractor_categories */
+  services: string[];
   status: string;
   verification_status: string;
   claimed_by: string | null;
   created_at: string;
 };
+
+const INDUSTRY_OPTIONS = INDUSTRIES.map((i) => ({ value: i, label: i }));
+const SERVICE_OPTIONS = CATEGORIES.map((c) => ({ value: c.id, label: c.label }));
 
 export default function AdminContractorsPage() {
   const supabase = createClient();
@@ -61,18 +67,20 @@ export default function AdminContractorsPage() {
     setError(null);
     const { data, error } = await supabase
       .from("contractors")
-      .select("*, contractor_contacts(contact_name, phone, email)")
+      .select("*, contractor_contacts(contact_name, phone, email), contractor_categories(categories(slug))")
       .order("created_at", { ascending: false });
     if (error) {
       setError(error.message);
       toast.error(`Failed to load: ${error.message}`);
     } else {
-      type Joined = Omit<ContractorRow, "contact_name" | "phone" | "email"> & {
+      type Joined = Omit<ContractorRow, "contact_name" | "phone" | "email" | "services"> & {
         contractor_contacts: { contact_name: string | null; phone: string | null; email: string | null } | null;
+        contractor_categories: { categories: { slug: string } | null }[] | null;
       };
       setRows(
-        ((data ?? []) as unknown as Joined[]).map(({ contractor_contacts: cc, ...row }) => ({
+        ((data ?? []) as unknown as Joined[]).map(({ contractor_contacts: cc, contractor_categories: cats, ...row }) => ({
           ...row,
+          services: (cats ?? []).map((c) => c.categories?.slug).filter((slug): slug is string => !!slug),
           contact_name: cc?.contact_name ?? null,
           phone: cc?.phone ?? null,
           email: cc?.email ?? null,
@@ -124,8 +132,18 @@ export default function AdminContractorsPage() {
     }
     setSaving(true);
     try {
+      const form = new FormData(e.currentTarget as HTMLFormElement);
+      const services = form
+        .getAll("services")
+        .map(String)
+        .filter((slug) => slug in CATEGORY_MAP);
+      const industriesServed = form
+        .getAll("industriesServed")
+        .map(String)
+        .filter((i) => (INDUSTRIES as readonly string[]).includes(i));
       const payload: any = {
         business_name: businessName.trim(),
+        industries_served: industriesServed,
         city: city || null,
         worker_capacity: workerCapacity ? parseInt(workerCapacity, 10) : null,
         experience_years: experienceYears ? parseInt(experienceYears, 10) : null,
@@ -153,6 +171,24 @@ export default function AdminContractorsPage() {
           email: email.trim().toLowerCase() || null,
         });
         if (error) throw error;
+
+        // Services: add the newly picked ones, remove the unpicked ones
+        const { data: cats, error: catError } = await supabase.from("categories").select("id, slug").in("slug", services.length ? services : ["-"]);
+        if (catError) throw catError;
+        const wanted = new Set((cats ?? []).map((c) => c.id));
+        const { data: current, error: curError } = await supabase.from("contractor_categories").select("category_id").eq("contractor_id", contractorId);
+        if (curError) throw curError;
+        const have = new Set((current ?? []).map((c) => c.category_id));
+        const toRemove = [...have].filter((id) => !wanted.has(id));
+        const toAdd = [...wanted].filter((id) => !have.has(id));
+        if (toRemove.length) {
+          const { error: rmError } = await supabase.from("contractor_categories").delete().eq("contractor_id", contractorId).in("category_id", toRemove);
+          if (rmError) throw rmError;
+        }
+        if (toAdd.length) {
+          const { error: addError } = await supabase.from("contractor_categories").insert(toAdd.map((category_id) => ({ contractor_id: contractorId!, category_id })));
+          if (addError) throw addError;
+        }
       }
       toast.success(editing ? "Contractor updated" : "Contractor created");
       setDialogOpen(false);
@@ -198,7 +234,7 @@ export default function AdminContractorsPage() {
             <TableBody>
               {filtered.map((c) => (
                 <TableRow key={c.id}>
-                  <TableCell><p className="font-medium">{c.business_name}</p><p className="text-xs text-ink-mute">{c.city ?? "—"} · {c.worker_capacity ?? "—"} workers</p></TableCell>
+                  <TableCell><p className="font-medium">{c.business_name}</p><p className="text-xs text-ink-mute">{c.services.length ? c.services.map((s) => CATEGORY_MAP[s] ?? s).join(", ") : "No services"} · {c.worker_capacity ?? "—"} workers</p></TableCell>
                   <TableCell>{c.city ?? "—"}</TableCell>
                   <TableCell><ClaimedBadge status={c.claimed_by ? "claimed" : "unclaimed"} /></TableCell>
                   <TableCell><VerifiedBadge status={c.verification_status as any} /></TableCell>
@@ -222,7 +258,7 @@ export default function AdminContractorsPage() {
             <DialogTitle>{editing ? "Edit contractor" : "Add contractor"}</DialogTitle>
             <DialogDescription>Fields marked * are required.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form key={editing?.id ?? "new"} onSubmit={handleSubmit} className="space-y-4">
             <Field label="Business name" required><Input value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="e.g. Shakti Workforce" required /></Field>
             <Field label="Contact person" hint="Private — shown only to signed-in members with complete profiles">
               <Input value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="e.g. Ravi Patel" />
@@ -241,6 +277,20 @@ export default function AdminContractorsPage() {
               <Field label="Worker capacity"><Input type="number" value={workerCapacity} onChange={(e) => setWorkerCapacity(e.target.value)} min={1} /></Field>
               <Field label="Experience (years)"><Input type="number" value={experienceYears} onChange={(e) => setExperienceYears(e.target.value)} min={0} /></Field>
             </div>
+            <ChipSelect
+              name="services"
+              legend="Services offered"
+              hint="Companies find contractors by these. The first one also picks the default card photo."
+              options={SERVICE_OPTIONS}
+              defaultValue={editing?.services ?? []}
+            />
+            <ChipSelect
+              name="industriesServed"
+              legend="Industries served"
+              hint="Which kinds of companies this contractor supplies workers to."
+              options={INDUSTRY_OPTIONS}
+              defaultValue={editing?.industries_served ?? []}
+            />
             <Field label="Description"><Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Services, capacity, compliance..." /></Field>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
@@ -263,6 +313,8 @@ export default function AdminContractorsPage() {
               <p><span className="font-semibold">Phone:</span> {viewRow.phone ?? "—"}</p>
               <p><span className="font-semibold">Email:</span> {viewRow.email ?? "—"}</p>
               <p><span className="font-semibold">Capacity:</span> {viewRow.worker_capacity ?? "—"} workers</p>
+              <p><span className="font-semibold">Services:</span> {viewRow.services.length ? viewRow.services.map((s) => CATEGORY_MAP[s] ?? s).join(", ") : "—"}</p>
+              <p><span className="font-semibold">Industries served:</span> {viewRow.industries_served?.length ? viewRow.industries_served.join(", ") : "—"}</p>
               <p><span className="font-semibold">Experience:</span> {viewRow.experience_years ?? "—"} yrs</p>
               <p><span className="font-semibold">Description:</span> {viewRow.description ?? "—"}</p>
               <p><span className="font-semibold">Status:</span> {viewRow.status} · {viewRow.verification_status}</p>
