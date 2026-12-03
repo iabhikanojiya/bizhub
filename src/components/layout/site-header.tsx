@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, LayoutDashboard, Menu, X } from "lucide-react";
+import { ArrowRight, ChevronRight, LayoutDashboard, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { UserMenu, Avatar } from "./user-menu";
@@ -37,11 +37,52 @@ function linksFor(viewer: Viewer | null): NavLink[] {
   ];
 }
 
+const MORE_LINKS: NavLink[] = [
+  { href: "/about", label: "About BizHub" },
+  { href: "/contact", label: "Contact us" },
+  { href: "/privacy", label: "Privacy Policy" },
+  { href: "/terms", label: "Terms of Service" },
+];
+
 export function SiteHeaderView({ viewer = null }: { viewer?: Viewer | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [openedAt, setOpenedAt] = useState(pathname);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const links = linksFor(viewer);
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+
+  // Close when the page changes (e.g. browser back while the menu is open)
+  if (open && pathname !== openedAt) setOpen(false);
+
+  function openMenu() {
+    setOpenedAt(pathname);
+    setOpen(true);
+  }
+  function closeMenu() {
+    setOpen(false);
+    menuButton.current?.focus();
+  }
+
+  // While open: lock page scroll, focus the close button, close on Escape
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButton.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   return (
     <>
@@ -100,63 +141,116 @@ export function SiteHeaderView({ viewer = null }: { viewer?: Viewer | null }) {
             </Button>
           )}
           <button
+            ref={menuButton}
             className="flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-cream"
-            onClick={() => setOpen((v) => !v)}
-            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={openMenu}
+            aria-label="Open menu"
             aria-expanded={open}
+            aria-controls="mobile-menu"
           >
-            {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+            <Menu size={22} aria-hidden="true" />
           </button>
         </div>
       </header>
 
       {open && (
-        <div className="sticky top-[76px] z-30 mx-auto mt-2 w-[calc(100%-32px)] max-w-7xl sm:top-[88px] sm:mt-3 sm:w-[calc(100%-48px)]">
-          <nav className="rounded-[20px] border border-stone-200 bg-white p-4 shadow-[0_12px_32px_rgba(0,0,0,0.10)] sm:rounded-[24px] sm:p-5 lg:hidden" aria-label="Mobile">
+        <div
+          id="mobile-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+          className="bh-menu fixed inset-0 z-50 flex flex-col bg-white lg:hidden"
+        >
+          {/* Top bar mirrors the header so the close button sits where the menu button was */}
+          <div className="flex min-h-[56px] items-center justify-between gap-3 border-b border-stone-100 px-5 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:min-h-[68px] sm:px-7">
+            <span onClick={() => setOpen(false)}>
+              <Logo />
+            </span>
+            <button
+              ref={closeButton}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-cream"
+              onClick={closeMenu}
+              aria-label="Close menu"
+            >
+              <X size={24} aria-hidden="true" />
+            </button>
+          </div>
+
+          <nav className="flex-1 overflow-y-auto px-5 py-6 sm:px-7" aria-label="Mobile">
             {viewer && (
-              <div className="mb-3 flex items-center gap-3 rounded-2xl bg-paper p-3">
-                <Avatar viewer={viewer} size={40} />
+              <div className="mb-6 flex items-center gap-3 rounded-2xl bg-paper p-4">
+                <Avatar viewer={viewer} size={44} />
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-ink">{viewer.name}</p>
-                  {viewer.email && <p className="truncate text-xs text-ink-mute">{viewer.email}</p>}
+                  {viewer.email && <p className="truncate text-sm text-ink-mute">{viewer.email}</p>}
                 </div>
               </div>
             )}
-            <div className="flex flex-col">
-              {links.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  className="flex min-h-[44px] items-center rounded-xl px-3 py-3 text-[15px] font-medium text-ink hover:bg-cream hover:text-brand-600"
-                >
-                  {l.label}
-                </Link>
-              ))}
-              <div className="mt-3 border-t border-stone-100 pt-4">
-                {viewer ? (
-                  <Button variant="accent" className="h-11 w-full font-semibold" asChild>
-                    <Link href={viewer.dashboardHref} onClick={() => setOpen(false)}>
-                      <LayoutDashboard /> {viewer.role ? "Go to dashboard" : "Finish setup"}
+
+            <ul className="space-y-1">
+              {links.map((l) => {
+                const active = isActive(l.href);
+                return (
+                  <li key={l.href}>
+                    <Link
+                      href={l.href}
+                      onClick={() => setOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-[56px] items-center justify-between rounded-2xl px-4 font-display text-[22px] font-semibold tracking-tight transition-colors",
+                        active ? "bg-brand-50 text-brand-700" : "text-ink hover:bg-cream",
+                      )}
+                    >
+                      {l.label}
+                      <ChevronRight size={20} aria-hidden="true" className={active ? "text-brand-600" : "text-ink-mute"} />
                     </Link>
-                  </Button>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button variant="ghost" className="h-11" asChild>
-                      <Link href="/login" onClick={() => setOpen(false)}>
-                        Log in
-                      </Link>
-                    </Button>
-                    <Button variant="accent" className="h-11 font-semibold" asChild>
-                      <Link href="/login" onClick={() => setOpen(false)}>
-                        Get Started
-                      </Link>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <p className="mt-8 px-4 text-xs font-bold uppercase tracking-[0.12em] text-ink-mute">More</p>
+            <ul className="mt-2">
+              {MORE_LINKS.map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={isActive(l.href) ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-[48px] items-center rounded-xl px-4 text-[16px] font-medium transition-colors",
+                      isActive(l.href) ? "text-brand-700" : "text-ink-soft hover:bg-cream hover:text-ink",
+                    )}
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </nav>
+
+          <div className="border-t border-stone-100 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:px-7">
+            {viewer ? (
+              <Button variant="accent" className="h-12 w-full text-[15px] font-semibold" asChild>
+                <Link href={viewer.dashboardHref} onClick={() => setOpen(false)}>
+                  <LayoutDashboard /> {viewer.role ? "Go to dashboard" : "Finish setup"}
+                </Link>
+              </Button>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="outline" className="h-12 text-[15px]" asChild>
+                  <Link href="/login" onClick={() => setOpen(false)}>
+                    Log in
+                  </Link>
+                </Button>
+                <Button variant="accent" className="h-12 text-[15px] font-semibold" asChild>
+                  <Link href="/login" onClick={() => setOpen(false)}>
+                    Get Started <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </>

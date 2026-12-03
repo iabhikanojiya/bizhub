@@ -115,3 +115,13 @@ body {
   .bh-loader-mark, .bh-loader-node { animation: none; }
   .bh-loader { animation: bh-fade 2s ease-in-out infinite; }
 }
+
+/* Full-screen mobile menu */
+@keyframes bh-menu-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+.bh-menu { animation: bh-menu-in 0.18s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .bh-menu { animation: none; }
+}
