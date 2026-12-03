@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Canvas neutrals */
+  --color-paper: #f7f8fa;
+  --color-cream: #eceff3;
+  --color-ink: #16191d;
+  --color-ink-soft: #3d434b;
+  --color-ink-mute: #6b7280;
+
+  /* WorkBridge brand — primary #006EFA */
+  --color-brand-50: #edf3ff;
+  --color-brand-100: #d9e6ff;
+  --color-brand-200: #b9cfff;
+  --color-brand-500: #2b86ff;
+  --color-brand-600: #006efa;
+  --color-brand-700: #0057d2;
+  --color-brand-800: #0046ac;
+
+  /* Muted semantic greens (never compete with brand blue) */
+  --color-moss-100: #e4efe3;
+  --color-moss-700: #3e6b2f;
+  --color-moss-800: #335a27;
+}
+
+:root {
+  --background: #f7f8fa;
+  --foreground: #16191d;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+/* Display headings: same sans family, tight tracking + balanced weight */
+.font-display {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Editorial link underline */
+.link-underline {
+  text-decoration: underline;
+  text-decoration-color: #b9cfff;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.link-underline:hover {
+  text-decoration-color: #006efa;
+}
+
+/* Visible keyboard focus everywhere */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #006efa;
+  outline-offset: 2px;
+}
+
+/* Subtle section reveal */
+@keyframes wb-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.reveal {
+  animation: wb-rise 0.55s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { animation: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* Thin scrollbars for tables */
+.nice-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.nice-scroll::-webkit-scrollbar-thumb {
+  background: #d4d8de;
+  border-radius: 8px;
+}
