@@ -1,5 +1,6 @@
-import { SearchX, Inbox, AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
+import { SearchX, Inbox, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "./button";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 export function EmptyState({
   icon,
@@ -52,8 +53,8 @@ export function ErrorState({ message = "Something went wrong.", onRetry }: { mes
 
 export function LoadingState({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 rounded-3xl border border-stone-200 bg-white px-6 py-14 text-sm text-ink-mute">
-      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> {label}
+    <div className="flex items-center justify-center rounded-3xl border border-stone-200 bg-white px-6 py-14">
+      <LogoLoader label={label} showLabel />
     </div>
   );
 }

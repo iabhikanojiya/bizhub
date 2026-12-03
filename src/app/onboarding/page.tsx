@@ -99,7 +99,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
 
             {blocked ? (
               <div className="mt-6">
-                <FormAlert>WorkBridge accounts are set up with Google sign-in. Please log out and continue with Google.</FormAlert>
+                <FormAlert>BizHub accounts are set up with Google sign-in. Please log out and continue with Google.</FormAlert>
               </div>
             ) : step === "business" ? (
               <OnboardingForm role={role} defaultName="" />

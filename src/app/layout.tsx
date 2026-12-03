@@ -7,13 +7,13 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 
 export const metadata: Metadata = {
   title: {
-    default: "WorkBridge — Where Businesses & Contractors Connect",
-    template: "%s · WorkBridge",
+    default: "BizHub — Where Businesses & Contractors Connect",
+    template: "%s · BizHub",
   },
   description:
-    "WorkBridge connects manufacturing companies, warehouses and industrial businesses with trusted manpower and service contractors across India.",
+    "BizHub connects manufacturing companies, warehouses and industrial businesses with trusted manpower and service contractors across India.",
   openGraph: {
-    title: "WorkBridge — Where Businesses & Contractors Connect",
+    title: "BizHub — Where Businesses & Contractors Connect",
     description:
       "Find trusted contractors for your plant or warehouse — or discover companies looking for your services.",
     type: "website",

@@ -30,7 +30,7 @@ export default function ContactForm({ defaults = {} }: { defaults?: Defaults }) 
         </span>
         <h2 className="mt-5 font-display text-2xl font-semibold tracking-tight text-ink">Message sent</h2>
         <p className="mx-auto mt-2 max-w-sm leading-relaxed text-ink-soft">
-          Thanks for writing to WorkBridge. Our team will reply to the email you provided.
+          Thanks for writing to BizHub. Our team will reply to the email you provided.
         </p>
         <Button variant="outline" className="mt-6" onClick={() => setDismissed(state.attempt)}>
           Send another message
@@ -86,7 +86,7 @@ export default function ContactForm({ defaults = {} }: { defaults?: Defaults }) 
         {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
         {pending ? "Sending…" : "Send message"}
       </Button>
-      <p className="text-[13px] leading-relaxed text-ink-mute">Your message goes straight to the WorkBridge team. We reply by email.</p>
+      <p className="text-[13px] leading-relaxed text-ink-mute">Your message goes straight to the BizHub team. We reply by email.</p>
     </form>
   );
 }

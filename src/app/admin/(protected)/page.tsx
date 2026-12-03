@@ -46,7 +46,7 @@ export default async function AdminOverview() {
   return (
     <div>
       <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-[40px] sm:leading-[1.08]">Admin overview</h1>
-      <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Curate supply, verify businesses and keep requirements healthy. Real-time from Supabase.</p>
+      <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Curate supply, verify businesses and keep requirements healthy.</p>
       <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Companies" value={totalCompanies} icon={Building2} />
         <StatCard label="Contractors" value={totalContractors} icon={Users} />

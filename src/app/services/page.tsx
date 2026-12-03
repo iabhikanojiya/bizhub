@@ -8,7 +8,7 @@ import { CATEGORY_IMAGES } from "@/lib/images";
 
 export const metadata = {
   title: "All Services",
-  description: "Browse every WorkBridge service category — from manpower and housekeeping to electrical, logistics and facility management.",
+  description: "Browse every BizHub service category — from manpower and housekeeping to electrical, logistics and facility management.",
 };
 
 const BLURBS: Record<string, string> = {

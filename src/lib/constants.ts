@@ -53,5 +53,5 @@ export const CONTRACT_DURATIONS = [
   "12+ months / Ongoing",
 ] as const;
 
-export const SITE_NAME = "WorkBridge";
+export const SITE_NAME = "BizHub";
 export const TAGLINE = "Where Businesses & Contractors Connect";

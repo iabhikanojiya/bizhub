@@ -9,6 +9,7 @@ import { Plus } from "lucide-react";
 import { CATEGORIES } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import { friendlyError } from "@/lib/errors";
 
 type DbCategory = { id: string; name: string; slug: string; is_active: boolean };
 
@@ -35,7 +36,7 @@ export default function AdminCategoriesPage() {
     const { data, error } = await supabase.from("categories").insert({ name: clean, slug, is_active: true }).select().single();
     setLoading(false);
     if (error) {
-      toast.error(error.message.includes("duplicate") ? "Category already exists" : `Failed: ${error.message}`);
+      toast.error(error.message.includes("duplicate") ? "Category already exists" : friendlyError(error));
       return;
     }
     if (data) {

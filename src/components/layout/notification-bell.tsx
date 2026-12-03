@@ -10,6 +10,7 @@ import { markNotificationsRead } from "@/lib/actions/thread";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Viewer } from "./viewer-types";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 type Note = {
   id: string;
@@ -140,7 +141,7 @@ export function NotificationBell({ viewer }: { viewer: Viewer }) {
           </div>
           <div className="max-h-[60vh] overflow-y-auto">
             {loading && !items ? (
-              <p className="px-3 py-6 text-center text-sm text-ink-mute">Loading…</p>
+              <div className="flex justify-center px-3 py-6"><LogoLoader size="sm" /></div>
             ) : !items?.length ? (
               <p className="px-3 py-8 text-center text-sm text-ink-mute">You&apos;re all caught up.</p>
             ) : (

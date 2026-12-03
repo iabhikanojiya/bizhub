@@ -124,7 +124,7 @@ export async function getThread(enquiryId: string, viewer: { userId: string; sid
   const companyName = row.companies?.name ?? "Company";
   const contractorName = row.contractors?.business_name ?? "Contractor";
   const nameFor = (uid: string) =>
-    uid === row.contractors?.claimed_by ? contractorName : uid === row.companies?.claimed_by ? companyName : "WorkBridge";
+    uid === row.contractors?.claimed_by ? contractorName : uid === row.companies?.claimed_by ? companyName : "BizHub";
 
   return {
     id: row.id,

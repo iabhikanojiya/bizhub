@@ -15,6 +15,8 @@ import { ClaimedBadge, VerifiedBadge } from "@/components/badges";
 import { createClient } from "@/lib/supabase/client";
 import { timeAgo } from "@/lib/format";
 import type { VerificationStatus } from "@/lib/supabase/database.types";
+import { friendlyError } from "@/lib/errors";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 type Contact = { contact_name: string | null; phone: string | null; email: string | null } | null;
 type Item = {
@@ -109,7 +111,7 @@ export default function AdminVerificationPage() {
     const { error } = await supabase.from(item.table).update({ verification_status: status, verification_note: note }).eq("id", item.id);
     setBusy(null);
     if (error) {
-      toast.error(error.message);
+      toast.error(friendlyError(error));
       return false;
     }
     setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, status, note } : i)));
@@ -137,11 +139,8 @@ export default function AdminVerificationPage() {
 
       <div className="mt-6">
         {loading ? (
-          <div className="space-y-3">
-            <div className="h-28 animate-pulse rounded-3xl bg-stone-200/60" />
-            <div className="h-28 animate-pulse rounded-3xl bg-stone-200/60" />
-          </div>
-        ) : error ? (
+        <div className="flex justify-center py-16"><LogoLoader label="Loading…" showLabel /></div>
+      ) : error ? (
           <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}{" "}
             <button onClick={() => void load()} className="ml-2 font-semibold underline">

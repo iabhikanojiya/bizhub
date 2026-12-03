@@ -108,13 +108,13 @@ export function SiteFooter() {
           className="pointer-events-none relative select-none text-center font-display text-[15.5vw] font-bold leading-[0.8] tracking-[-0.06em] text-transparent [background-clip:text] [-webkit-background-clip:text] bg-gradient-to-b from-white/15 to-white/0 lg:text-[min(16vw,230px)]"
           aria-hidden="true"
         >
-          WorkBridge
+          BizHub
         </p>
 
         {/* Bottom bar */}
         <div className="relative border-t border-white/10">
           <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-6 text-[13px] text-white/50 sm:flex-row sm:items-center sm:justify-between sm:px-10 lg:px-12">
-            <p>© {new Date().getFullYear()} WorkBridge. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} BizHub. All rights reserved.</p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <Link href="/privacy" className="py-2 transition-colors hover:text-white">Privacy Policy</Link>
               <Link href="/terms" className="py-2 transition-colors hover:text-white">Terms</Link>

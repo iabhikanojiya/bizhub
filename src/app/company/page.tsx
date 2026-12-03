@@ -154,7 +154,7 @@ export default async function CompanyDashboard() {
 
       {recommended.length > 0 && (
         <section>
-          <SectionTitle title={company.city ? `Contractors serving ${company.city}` : "Contractors on WorkBridge"} href="/company/contractors" link="Browse all" />
+          <SectionTitle title={company.city ? `Contractors serving ${company.city}` : "Contractors on BizHub"} href="/company/contractors" link="Browse all" />
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {recommended.map((c) => (
               <ContractorCard key={c.id} contractor={c} />

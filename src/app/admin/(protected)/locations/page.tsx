@@ -10,6 +10,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import { friendlyError } from "@/lib/errors";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 type LocationRow = {
   id: string;
@@ -41,8 +43,8 @@ export default function AdminLocationsPage() {
     setError(null);
     const { data, error } = await supabase.from("locations").select("*").order("city");
     if (error) {
-      setError(error.message);
-      toast.error(error.message);
+      setError(friendlyError(error, "Couldn\'t load this page. Please retry."));
+      toast.error(friendlyError(error));
     } else {
       setRows((data as LocationRow[]) ?? []);
     }
@@ -95,7 +97,7 @@ export default function AdminLocationsPage() {
       setDialogOpen(false);
       fetchRows();
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to save");
+      toast.error(friendlyError(err, "Couldn't save. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -105,7 +107,7 @@ export default function AdminLocationsPage() {
     if (!deleteRow) return;
     const { error } = await supabase.from("locations").delete().eq("id", deleteRow.id);
     if (error) {
-      toast.error(error.message);
+      toast.error(friendlyError(error));
       return;
     }
     toast.success("Location deleted");
@@ -124,11 +126,7 @@ export default function AdminLocationsPage() {
       </div>
 
       {loading ? (
-        <div className="mt-6 space-y-2">
-          <div className="h-12 animate-pulse rounded-2xl bg-stone-200/60" />
-          <div className="h-12 animate-pulse rounded-2xl bg-stone-200/60" />
-          <div className="h-12 animate-pulse rounded-2xl bg-stone-200/60" />
-        </div>
+        <div className="flex justify-center py-16"><LogoLoader label="Loading…" showLabel /></div>
       ) : error ? (
         <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error} <button onClick={fetchRows} className="ml-2 font-semibold underline">Retry</button></div>
       ) : rows.length === 0 ? (

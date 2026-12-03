@@ -7,6 +7,7 @@ import { SiteHeaderView as SiteHeader } from "@/components/layout/site-header";
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Field } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 
@@ -95,7 +96,7 @@ export default function AdminLoginPage() {
             </div>
             <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight text-ink">Admin sign in</h1>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-mute">
-              Sign in with your administrator email and password to access the WorkBridge admin console.
+              Sign in with your administrator email and password to access the BizHub admin console.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-5">
@@ -124,8 +125,7 @@ export default function AdminLoginPage() {
               <Field label="Password" required>
                 <span className="relative block">
                   <Lock size={16} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-mute" />
-                  <Input
-                    type="password"
+                  <PasswordInput
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
@@ -149,7 +149,7 @@ export default function AdminLoginPage() {
             </form>
 
             <p className="mt-6 text-center text-xs leading-relaxed text-ink-mute">
-              This area is restricted to WorkBridge administrators. Company and Contractor accounts should use{" "}
+              This area is restricted to BizHub administrators. Company and Contractor accounts should use{" "}
               <Link href="/login" className="font-semibold text-brand-700 hover:underline">
                 Google sign-in
               </Link>

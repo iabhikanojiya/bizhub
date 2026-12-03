@@ -7,6 +7,7 @@
  * UI can show exactly which fields are still missing.
  */
 import { createClient } from "@/lib/supabase/server";
+import { getAuthUser, getOwnProfile, perRequest } from "@/lib/supabase/session";
 import type { Database } from "@/lib/supabase/database.types";
 
 type Tables = Database["public"]["Tables"];
@@ -65,45 +66,52 @@ export function contractorMissing(contractor: ContractorRow | null, contact: Con
   return checks.filter(([, v]) => !filled(v)).map(([label]) => label);
 }
 
-export async function getMyBusiness(): Promise<MyBusiness> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+/**
+ * The signed-in user's business (company or contractor), its private contact and
+ * services, and what's missing from the profile. Memoised per request.
+ */
+export const getMyBusiness = perRequest(async (): Promise<MyBusiness> => {
+  const user = await getAuthUser();
   if (!user) return { kind: "anon" };
 
-  const { data: profile } = await supabase.from("profiles").select("role, email").eq("id", user.id).maybeSingle();
+  const { profile } = await getOwnProfile(user.id);
   if (!profile?.role) return { kind: "norole", userId: user.id };
   if (profile.role === "admin") return { kind: "admin", userId: user.id };
 
+  const supabase = await createClient();
   if (profile.role === "company") {
-    const { data: company } = await supabase.from("companies").select("*").eq("claimed_by", user.id).limit(1).maybeSingle();
-    let contact: ContactRow | null = null;
-    if (company) {
-      const { data } = await supabase
-        .from("company_contacts")
-        .select("contact_name, phone, email")
-        .eq("company_id", company.id)
-        .maybeSingle();
-      contact = data;
-    }
-    const missing = companyMissing(company, contact);
-    return { kind: "company", userId: user.id, email: profile.email, company, contact, complete: missing.length === 0, missing };
+    // Company and its private contact in one round trip
+    const { data } = await supabase
+      .from("companies")
+      .select("*, company_contacts(contact_name, phone, email)")
+      .eq("claimed_by", user.id)
+      .limit(1)
+      .maybeSingle();
+    const { company_contacts: cc, ...company } = (data ?? { company_contacts: null }) as CompanyRow & { company_contacts: ContactRow | ContactRow[] | null };
+    const contact = (Array.isArray(cc) ? cc[0] : cc) ?? null;
+    const row = data ? (company as CompanyRow) : null;
+    const missing = companyMissing(row, contact);
+    return { kind: "company", userId: user.id, email: profile.email, company: row, contact, complete: missing.length === 0, missing };
   }
 
-  const { data: contractor } = await supabase.from("contractors").select("*").eq("claimed_by", user.id).limit(1).maybeSingle();
-  let contact: ContactRow | null = null;
-  let services: string[] = [];
-  if (contractor) {
-    const [{ data: c }, { data: cats }] = await Promise.all([
-      supabase.from("contractor_contacts").select("contact_name, phone, email").eq("contractor_id", contractor.id).maybeSingle(),
-      supabase.from("contractor_categories").select("categories(slug)").eq("contractor_id", contractor.id),
-    ]);
-    contact = c;
-    services = (cats ?? [])
-      .map((row) => (row as unknown as { categories: { slug: string } | null }).categories?.slug)
-      .filter((s): s is string => !!s);
-  }
+  // Contractor, its private contact and its services in one round trip
+  const { data } = await supabase
+    .from("contractors")
+    .select("*, contractor_contacts(contact_name, phone, email), contractor_categories(categories(slug))")
+    .eq("claimed_by", user.id)
+    .limit(1)
+    .maybeSingle();
+  const {
+    contractor_contacts: cc,
+    contractor_categories: cats,
+    ...contractorFields
+  } = (data ?? { contractor_contacts: null, contractor_categories: null }) as ContractorRow & {
+    contractor_contacts: ContactRow | ContactRow[] | null;
+    contractor_categories: { categories: { slug: string } | null }[] | null;
+  };
+  const contractor = data ? (contractorFields as ContractorRow) : null;
+  const contact = (Array.isArray(cc) ? cc[0] : cc) ?? null;
+  const services = (cats ?? []).map((row) => row.categories?.slug).filter((s): s is string => !!s);
   const missing = contractorMissing(contractor, contact, services);
   return {
     kind: "contractor",
@@ -115,7 +123,7 @@ export async function getMyBusiness(): Promise<MyBusiness> {
     complete: missing.length === 0,
     missing,
   };
-}
+});
 
 /** What a viewer may see of a business's or job post's contact details. */
 export type ContactAccess =

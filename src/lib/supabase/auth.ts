@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getAuthUser, getOwnProfile } from "@/lib/supabase/session";
 import type { Database } from "@/lib/supabase/database.types";
 import { homeForRole } from "@/lib/auth/redirects";
 
@@ -12,17 +13,11 @@ export type UserRole = Profile["role"];
  */
 export async function getCurrentUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) return { user: null, profile: null, supabase };
-  // Fetch profile - RLS ensures user can only read own
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+  const user = await getAuthUser();
+  if (!user) return { user: null, profile: null, supabase };
+  // Shared with the header / page in the same request (see session.ts)
+  const { profile, error: lookupError } = await getOwnProfile(user.id);
+  const profileError = lookupError ?? (profile ? null : { message: "Profile not found" });
 
   // If profile missing but user exists, it may be that trigger hasn't created yet or RLS blocks.
   // Try once more with maybe not found - return user without profile

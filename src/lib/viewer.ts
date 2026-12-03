@@ -3,27 +3,20 @@
  * signed-in user's menu and role-specific navigation.
  */
 import { createClient } from "@/lib/supabase/server";
+import { getAuthUser, getOwnProfile, perRequest } from "@/lib/supabase/session";
 import type { Viewer } from "@/components/layout/viewer-types";
 
-export async function getViewer(): Promise<Viewer | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+export const getViewer = perRequest(async (): Promise<Viewer | null> => {
+  const user = await getAuthUser();
   if (!user) return null;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, full_name, email, avatar_url")
-    .eq("id", user.id)
-    .maybeSingle();
+  const supabase = await createClient();
+  // Profile (shared with the rest of the request) and unread count in parallel
+  const [{ profile }, { count: unread }] = await Promise.all([
+    getOwnProfile(user.id),
+    supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false),
+  ]);
   if (!profile) return null;
-
-  const { count: unread } = await supabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .eq("is_read", false);
 
   const meta = (user.user_metadata ?? {}) as Record<string, string | undefined>;
   const name = profile.full_name || meta.full_name || meta.name || profile.email?.split("@")[0] || "Account";
@@ -40,4 +33,4 @@ export async function getViewer(): Promise<Viewer | null> {
     dashboardHref: role === "company" ? "/company" : role === "contractor" ? "/contractor" : role === "admin" ? "/admin" : "/onboarding",
     profileHref: role === "company" ? "/company/profile" : role === "contractor" ? "/contractor/profile" : null,
   };
-}
+});

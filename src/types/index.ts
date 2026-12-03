@@ -1,5 +1,5 @@
 /**
- * Core domain types for WorkBridge.
+ * Core domain types for BizHub.
  *
  * UI-facing shapes for marketplace listings. Supabase rows are mapped to these
  * interfaces in `src/lib/data/*`, so cards and pages stay independent of the schema.

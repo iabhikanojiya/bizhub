@@ -7,7 +7,7 @@ export type VerificationRequestResult = { ok: true } | { ok: false; message: str
 
 const GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
-/** Owner asks the WorkBridge team to verify their business (database enforces every rule). */
+/** Owner asks the BizHub team to verify their business (database enforces every rule). */
 export async function requestVerification(gst?: string): Promise<VerificationRequestResult> {
   const clean = (gst ?? "").trim().toUpperCase();
   if (clean && !GSTIN.test(clean)) {

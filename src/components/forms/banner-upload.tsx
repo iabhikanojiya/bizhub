@@ -10,13 +10,14 @@ import { createClient } from "@/lib/supabase/client";
 import { BANNER_BUCKETS, type BannerKind } from "@/lib/images";
 import { setBanner } from "@/lib/actions/banner";
 
-const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
+export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ACCEPTED = ACCEPTED_IMAGE_TYPES;
 const MAX_INPUT_BYTES = 15 * 1024 * 1024; // before resizing
 const MAX_WIDTH = 1600;
 const MAX_HEIGHT = 1000;
 
 /** Scale the photo down in the browser (keeps uploads small) and re-encode as WebP, or JPEG if WebP isn't supported. */
-async function resize(file: File): Promise<{ blob: Blob; ext: "webp" | "jpg" }> {
+export async function resizeImage(file: File): Promise<{ blob: Blob; ext: "webp" | "jpg" }> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, MAX_WIDTH / bitmap.width, MAX_HEIGHT / bitmap.height);
   const w = Math.round(bitmap.width * scale);
@@ -81,7 +82,7 @@ export function BannerUpload({
 
     setBusy("upload");
     try {
-      const { blob, ext } = await resize(file);
+      const { blob, ext } = await resizeImage(file);
       const path = `${ownerId}/${Date.now()}.${ext}`;
       const supabase = createClient();
       const { error } = await supabase.storage

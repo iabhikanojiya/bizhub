@@ -117,7 +117,7 @@ export default async function RequirementDetailPage({ params }: { params: Promis
                     { label: "City", value: req.location },
                     { label: "Workers", value: req.workersRequired },
                     { label: "Duration", value: req.contractDuration || "—" },
-                    { label: "Posted by", value: req.source === "admin" ? "WorkBridge team" : company?.businessName ?? "Company" },
+                    { label: "Posted by", value: req.source === "admin" ? "BizHub team" : company?.businessName ?? "Company" },
                   ]}
                 />
               </div>

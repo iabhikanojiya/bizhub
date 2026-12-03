@@ -6,7 +6,7 @@ import { PublicHero, SectionHeader } from "@/components/layout/page-parts";
 
 export const metadata = {
   title: "About",
-  description: "WorkBridge is a B2B connection platform for industrial businesses and manpower contractors — not a job portal, not an auction site.",
+  description: "BizHub is a B2B connection platform for industrial businesses and manpower contractors — not a job portal, not an auction site.",
 };
 
 const PILLARS = [
@@ -38,9 +38,9 @@ export default function AboutPage() {
       <SiteHeader />
       <main>
         <PublicHero
-          eyebrow="About WorkBridge"
+          eyebrow="About BizHub"
           title="A serious marketplace for industrial work"
-          description="WorkBridge connects the two sides of outsourced operations: businesses that need reliable contractors, and contractors looking for steady business."
+          description="BizHub connects the two sides of outsourced operations: businesses that need reliable contractors, and contractors looking for steady business."
           image={{ src: "/images/cat-manpower.jpg", alt: "Industrial worker on a factory floor" }}
         />
 

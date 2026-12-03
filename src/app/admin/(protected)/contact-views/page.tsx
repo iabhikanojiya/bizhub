@@ -8,6 +8,8 @@ import { PageHeader } from "@/components/layout/page-parts";
 import { createClient } from "@/lib/supabase/client";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { friendlyError } from "@/lib/errors";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 const DAILY_LIMIT = 20; // keep in sync with contact_for() in the database
 
@@ -32,7 +34,7 @@ export default function AdminContactViewsPage() {
   const load = useCallback(async (d: string) => {
     setLoading(true);
     const { data, error } = await createClient().rpc("admin_contact_view_stats", { p_days: Number(d) });
-    if (error) setError(error.message);
+    if (error) setError(friendlyError(error, "Couldn\'t load this page. Please retry."));
     else {
       setRows((data ?? []) as Row[]);
       setError(null);
@@ -72,7 +74,7 @@ export default function AdminContactViewsPage() {
       {error ? (
         <p className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>
       ) : loading ? (
-        <p className="text-sm text-ink-mute">Loading…</p>
+        <div className="flex justify-center py-16"><LogoLoader label="Loading contact views…" showLabel /></div>
       ) : rows.length === 0 ? (
         <EmptyState icon={<Eye className="h-6 w-6" />} title="No contacts revealed in this period" description="Reveals appear here as members open businesses' contact details." />
       ) : (

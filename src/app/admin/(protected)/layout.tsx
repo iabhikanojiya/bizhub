@@ -8,7 +8,7 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
   const viewer = await getViewer();
 
   return (
-    <DashboardShell sidebar={adminSidebar} portalLabel="Admin" accountName="WorkBridge admin" viewer={viewer}>
+    <DashboardShell sidebar={adminSidebar} portalLabel="Admin" accountName="BizHub admin" viewer={viewer}>
       {children}
     </DashboardShell>
   );

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { EnquiryList } from "@/components/enquiry-list";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import { friendlyError } from "@/lib/errors";
 
 export default function AdminEnquiriesPage() {
   const supabase = createClient();
@@ -20,8 +21,8 @@ export default function AdminEnquiriesPage() {
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) {
-      setError(error.message);
-      toast.error(error.message);
+      setError(friendlyError(error, "Couldn\'t load this page. Please retry."));
+      toast.error(friendlyError(error));
     } else {
       type Row = {
         id: string;
@@ -93,7 +94,7 @@ export default function AdminEnquiriesPage() {
   return (
     <div>
       <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-[40px] sm:leading-[1.08]">Enquiries</h1>
-      <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Platform-wide enquiry activity — real-time from Supabase.</p>
+      <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Every enquiry between companies and contractors across BizHub.</p>
       <div className="mt-4">
         <EnquiryList enquiries={rows as any} emptyHint="No enquiries yet. Enquiries between companies and contractors will appear here." />
       </div>

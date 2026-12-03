@@ -7,7 +7,7 @@ import { Lock, ShieldCheck } from "lucide-react";
 import { SiteHeaderView as SiteHeader } from "@/components/layout/site-header";
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Field } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 
@@ -89,8 +89,7 @@ export default function AdminUpdatePasswordPage() {
                 <Field label="New password" required>
                   <span className="relative block">
                     <Lock size={16} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-mute" />
-                    <Input
-                      type="password"
+                    <PasswordInput
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
@@ -104,8 +103,7 @@ export default function AdminUpdatePasswordPage() {
                 <Field label="Confirm password" required>
                   <span className="relative block">
                     <Lock size={16} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-mute" />
-                    <Input
-                      type="password"
+                    <PasswordInput
                       value={confirm}
                       onChange={(e) => setConfirm(e.target.value)}
                       placeholder="••••••••"

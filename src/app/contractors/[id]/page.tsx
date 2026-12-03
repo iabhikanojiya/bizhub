@@ -108,7 +108,7 @@ export default async function ContractorDetailPage({ params }: { params: Promise
                   items={[
                     { label: "Cities served", value: contractor.locations.join(", ") || "—" },
                     { label: "GST", value: contractor.gst ?? "Not provided" },
-                    { label: "Profile", value: contractor.claimStatus === "claimed" ? "Managed by the business" : "Listed by WorkBridge team" },
+                    { label: "Profile", value: contractor.claimStatus === "claimed" ? "Managed by the business" : "Listed by BizHub team" },
                   ]}
                 />
               </div>

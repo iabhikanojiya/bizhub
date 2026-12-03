@@ -131,7 +131,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                           },
                         ]
                       : []),
-                    { label: "Profile", value: company.claimStatus === "claimed" ? "Managed by the company" : "Listed by WorkBridge team" },
+                    { label: "Profile", value: company.claimStatus === "claimed" ? "Managed by the company" : "Listed by BizHub team" },
                   ]}
                 />
               </div>

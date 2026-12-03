@@ -48,7 +48,7 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
   let role: UserRole | null = profile.role;
   if (!role) {
     if (!hasGoogleIdentity(user)) {
-      return { error: "WorkBridge accounts are set up with Google sign-in. Please sign out and continue with Google." };
+      return { error: "BizHub accounts are set up with Google sign-in. Please sign out and continue with Google." };
     }
     const { data: updated, error } = await supabase
       .from("profiles")

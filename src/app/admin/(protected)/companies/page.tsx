@@ -17,6 +17,10 @@ import { toast } from "sonner";
 import { INDUSTRIES, LOCATIONS } from "@/lib/constants";
 import { normalizePhone } from "@/lib/phone";
 import { PageHeader } from "@/components/layout/page-parts";
+import { friendlyError } from "@/lib/errors";
+import { BANNER_BUCKETS, bannerUrl } from "@/lib/images";
+import { ACCEPTED_IMAGE_TYPES, resizeImage } from "@/components/forms/banner-upload";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 type CompanyRow = {
   id: string;
@@ -62,11 +66,11 @@ export default function AdminCompaniesPage() {
   const [address, setAddress] = useState("");
   const [website, setWebsite] = useState("");
   const [description, setDescription] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
   const [workforce, setWorkforce] = useState("");
   const [gst, setGst] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
 
   async function fetchRows() {
     setLoading(true);
@@ -76,8 +80,8 @@ export default function AdminCompaniesPage() {
       .select("*, company_contacts(contact_name, phone, email)")
       .order("created_at", { ascending: false });
     if (error) {
-      setError(error.message);
-      toast.error(`Failed to load: ${error.message}`);
+      setError(friendlyError(error, "Couldn\'t load this page. Please retry."));
+      toast.error(friendlyError(error, "Couldn't load the list. Please retry."));
     } else {
       type Joined = Omit<CompanyRow, "contact_name" | "phone" | "email"> & {
         company_contacts: { contact_name: string | null; phone: string | null; email: string | null } | null;
@@ -106,7 +110,7 @@ export default function AdminCompaniesPage() {
 
   function openAdd() {
     setEditing(null);
-    setName(""); setContactName(""); setPhone(""); setEmail(""); setCity(""); setIndustry(""); setAddress(""); setWebsite(""); setDescription(""); setImageUrl(""); setWorkforce(""); setGst(""); setImageFile(null); setImagePreview(null);
+    setName(""); setContactName(""); setPhone(""); setEmail(""); setCity(""); setIndustry(""); setAddress(""); setWebsite(""); setDescription(""); setWorkforce(""); setGst(""); setImageFile(null); setImagePreview(null); setRemoveImage(false);
     setDialogOpen(true);
   }
 
@@ -121,54 +125,47 @@ export default function AdminCompaniesPage() {
     setAddress(row.address ?? "");
     setWebsite(row.website ?? "");
     setDescription(row.description ?? "");
-    setImageUrl(row.cover_image_url ?? row.logo_url ?? "");
     setWorkforce(row.employee_count ?? "");
     setGst(row.gst ?? "");
     setImageFile(null);
-    setImagePreview(row.cover_image_url ?? row.logo_url ?? null);
+    setImagePreview(bannerUrl(row.cover_image_url, "company") ?? null);
+    setRemoveImage(false);
     setDialogOpen(true);
   }
 
   function onImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null;
+    if (file && !ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      toast.error("Please choose a JPG, PNG or WebP image.");
+      e.target.value = "";
+      return;
+    }
     setImageFile(file);
     if (file) {
-      const preview = URL.createObjectURL(file);
-      setImagePreview(preview);
-      // Clear URL input when file is selected, or keep it as fallback
-      // setImageUrl("");
-    } else {
-      setImagePreview(imageUrl || null);
+      setImagePreview(URL.createObjectURL(file));
+      setRemoveImage(false);
     }
   }
 
-  async function uploadImageIfNeeded(): Promise<string | null> {
-    if (!imageFile) return imageUrl.trim() || null;
-    const fileExt = imageFile.name.split(".").pop() ?? "jpg";
-    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
-    const filePath = `companies/${fileName}`;
-    // Try to upload to Supabase Storage buckets
-    const buckets = ["company-images", "companies", "public", "images"];
-    for (const bucket of buckets) {
-      const { error } = await supabase.storage.from(bucket).upload(filePath, imageFile, { cacheControl: "3600", upsert: false });
-      if (!error) {
-        const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
-        return data.publicUrl;
-      }
-      if (error.message.includes("Bucket not found") || error.message.includes("not found")) {
-        continue;
-      }
-      console.warn(`Upload to bucket ${bucket} failed:`, error.message);
-      continue;
+  /** Upload the chosen photo to the company's banner folder (or clear it), then delete older files there. */
+  async function saveBanner(companyId: string) {
+    if (!imageFile && !removeImage) return;
+    const bucket = supabase.storage.from(BANNER_BUCKETS.company);
+    let path: string | null = null;
+    if (imageFile) {
+      const { blob, ext } = await resizeImage(imageFile);
+      path = `${companyId}/${Date.now()}.${ext}`;
+      const { error: upError } = await bucket.upload(path, blob, { contentType: blob.type, cacheControl: "31536000", upsert: false });
+      if (upError) throw upError;
     }
-    // Fallback: convert file to base64 data URL for demo persistence (stored directly in DB)
-    // This ensures the image persists even without a storage bucket
-    return await new Promise<string | null>((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => resolve(imagePreview);
-      reader.readAsDataURL(imageFile);
-    });
+    const { error } = await supabase.from("companies").update({ cover_image_url: path }).eq("id", companyId);
+    if (error) {
+      if (path) await bucket.remove([path]);
+      throw error;
+    }
+    const { data: files } = await bucket.list(companyId, { limit: 100 });
+    const stale = (files ?? []).map((f) => `${companyId}/${f.name}`).filter((p) => p !== path);
+    if (stale.length) await bucket.remove(stale);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -188,7 +185,6 @@ export default function AdminCompaniesPage() {
     }
     setSaving(true);
     try {
-      const uploadedUrl = await uploadImageIfNeeded();
       const payload: any = {
         name: name.trim(),
         city: city || null,
@@ -196,8 +192,6 @@ export default function AdminCompaniesPage() {
         address: address.trim() || null,
         website: website.trim() || null,
         description: description.trim() || null,
-        cover_image_url: uploadedUrl,
-        logo_url: uploadedUrl,
         employee_count: workforce || null,
         gst: gst.trim().toUpperCase() || null,
       };
@@ -214,6 +208,7 @@ export default function AdminCompaniesPage() {
         if (error) throw error;
         companyId = data.id;
       }
+      if (companyId) await saveBanner(companyId);
       // Contact details live in the private company_contacts table
       if (companyId) {
         const { error } = await supabase.from("company_contacts").upsert({
@@ -228,7 +223,7 @@ export default function AdminCompaniesPage() {
       setDialogOpen(false);
       fetchRows();
     } catch (err: any) {
-      toast.error(err.message ?? "Failed to save");
+      toast.error(friendlyError(err, "Couldn't save. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -238,7 +233,7 @@ export default function AdminCompaniesPage() {
     if (!deleteRow) return;
     const { error } = await supabase.from("companies").delete().eq("id", deleteRow.id);
     if (error) {
-      toast.error(error.message);
+      toast.error(friendlyError(error));
       return;
     }
     toast.success("Company deleted");
@@ -257,11 +252,7 @@ export default function AdminCompaniesPage() {
       <div><SearchBar value={q} onChange={setQ} placeholder="Search companies…" /></div>
 
       {loading ? (
-        <div className="mt-6 space-y-2">
-          <div className="h-12 animate-pulse rounded-2xl bg-stone-200/60" />
-          <div className="h-12 animate-pulse rounded-2xl bg-stone-200/60" />
-          <div className="h-12 animate-pulse rounded-2xl bg-stone-200/60" />
-        </div>
+        <div className="flex justify-center py-16"><LogoLoader label="Loading…" showLabel /></div>
       ) : error ? (
         <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error} <button onClick={fetchRows} className="ml-2 font-semibold underline">Retry</button>
@@ -325,22 +316,25 @@ export default function AdminCompaniesPage() {
             </div>
             <Field label="Address"><Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Plot 42, Vatva GIDC, Ahmedabad" /></Field>
             <Field label="Website"><Input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://example.com" /></Field>
-            <Field label="Company Image" hint="Upload from computer or paste image URL — will be shown on company card">
+            <Field label="Company banner" hint="Shown at the top of the company's card and page. JPG, PNG or WebP; large photos are resized.">
               <div className="space-y-2">
-                <Input type="file" accept="image/*" onChange={onImageFileChange} className="cursor-pointer file:mr-3 file:rounded file:border-0 file:bg-ink file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-stone-800" />
-                <div className="flex items-center gap-2">
-                  <span className="h-px flex-1 bg-stone-200" />
-                  <span className="text-xs text-ink-mute">or paste URL</span>
-                  <span className="h-px flex-1 bg-stone-200" />
-                </div>
-                <Input value={imageUrl} onChange={(e) => { setImageUrl(e.target.value); if (e.target.value) setImagePreview(e.target.value); }} placeholder="https://example.com/image.jpg" />
-                {(imagePreview || imageUrl) && (
-                  <div className="mt-2 overflow-hidden rounded-md border border-stone-200">
-                    <img src={imagePreview || imageUrl} alt="Preview" className="h-32 w-full object-cover" onError={(e) => ((e.target as HTMLImageElement).style.display = "none")} />
+                <Input type="file" accept={ACCEPTED_IMAGE_TYPES.join(",")} onChange={onImageFileChange} className="cursor-pointer file:mr-3 file:rounded file:border-0 file:bg-ink file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-stone-800" />
+                {imagePreview && !removeImage && (
+                  <div className="relative mt-2 overflow-hidden rounded-md border border-stone-200">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- local / storage preview */}
+                    <img src={imagePreview} alt="Banner preview" className="h-32 w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => { setImageFile(null); setImagePreview(null); setRemoveImage(true); }}
+                      className="absolute right-2 top-2 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-ink shadow-sm hover:bg-white"
+                    >
+                      Remove
+                    </button>
                   </div>
                 )}
-                {imageFile && <p className="text-xs text-ink-mute">Selected: {imageFile.name} ({(imageFile.size / 1024).toFixed(1)} KB) — will be uploaded on save</p>}
-                {!imageFile && !imageUrl && <p className="text-xs text-ink-mute">No image selected. You can upload from your computer or paste a URL.</p>}
+                {imageFile && <p className="text-xs text-ink-mute">Selected: {imageFile.name}. It will be uploaded when you save.</p>}
+                {removeImage && <p className="text-xs text-ink-mute">The banner will be removed when you save; a stock photo will be shown.</p>}
+                {!imageFile && !imagePreview && !removeImage && <p className="text-xs text-ink-mute">No banner: a stock photo is shown.</p>}
               </div>
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -394,7 +388,7 @@ export default function AdminCompaniesPage() {
               <p><span className="font-semibold">Website:</span> {viewRow.website ?? "—"}</p>
               <p><span className="font-semibold">Workforce:</span> {viewRow.employee_count ?? "—"}</p>
               <p><span className="font-semibold">GST:</span> {viewRow.gst ?? "—"}</p>
-              <p><span className="font-semibold">Image:</span> {viewRow.cover_image_url ?? viewRow.logo_url ?? "—"}</p>
+              <p><span className="font-semibold">Banner:</span> {viewRow.cover_image_url ? "Uploaded" : "Stock photo"}</p>
               <p><span className="font-semibold">Description:</span> {viewRow.description ?? "—"}</p>
               <p><span className="font-semibold">Status:</span> {viewRow.status} · {viewRow.verification_status}</p>
             </div>

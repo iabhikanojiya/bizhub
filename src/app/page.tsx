@@ -21,7 +21,7 @@ import { listCompanies, listContractors, listOpenRequirements } from "@/lib/data
 import { getViewer } from "@/lib/viewer";
 
 export const metadata = {
-  title: "WorkBridge — Where Businesses & Contractors Connect",
+  title: "BizHub — Where Businesses & Contractors Connect",
   description:
     "Find trusted manpower and service contractors for your factory or warehouse — or discover companies posting real requirements across India.",
 };
@@ -282,7 +282,7 @@ export default async function HomePage() {
           id="cos-heading"
           eyebrow="For contractors"
           title="Connect with businesses that need your services"
-          description="WorkBridge runs both ways. These companies hire contractors through the platform."
+          description="BizHub runs both ways. These companies hire contractors through the platform."
           href="/companies"
           linkLabel="View all companies"
         />
@@ -357,7 +357,7 @@ export default async function HomePage() {
 
       {/* ---------- WHY (bento) ---------- */}
       <section id="why" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24" aria-labelledby="why-heading">
-        <SectionIntro id="why-heading" eyebrow="Why WorkBridge" title="Built for how industrial hiring actually happens" />
+        <SectionIntro id="why-heading" eyebrow="Why BizHub" title="Built for how industrial hiring actually happens" />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <figure className="relative min-h-[320px] overflow-hidden rounded-[28px] bg-ink md:col-span-2 lg:col-span-1 lg:row-span-2">
             <Image
@@ -425,7 +425,7 @@ export default async function HomePage() {
               Looking for the right business connection?
             </h2>
             <p className="mt-4 max-w-xl text-base sm:text-lg leading-relaxed text-white/75">
-              Whether you need a contractor for your plant — or you&apos;re a contractor looking for your next opportunity — start with WorkBridge.
+              Whether you need a contractor for your plant — or you&apos;re a contractor looking for your next opportunity — start with BizHub.
             </p>
             <div className="mt-7 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
               {side !== "contractor" && (<>

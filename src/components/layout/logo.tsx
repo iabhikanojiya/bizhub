@@ -18,11 +18,11 @@ export function LogoMark({ light = false, className = "h-9 w-auto" }: { light?: 
 
 export function Logo({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5" aria-label="WorkBridge home">
+    <Link href="/" className="flex items-center gap-2.5" aria-label="BizHub home">
       <LogoMark light={light} />
       <span className="leading-none">
         <span className={`block font-display text-[21px] font-bold tracking-tight ${light ? "text-white" : "text-ink"}`}>
-          WorkBridge
+          BizHub
         </span>
         {!compact && (
           <span className={`mt-0.5 hidden text-[11px] font-medium tracking-wide sm:block ${light ? "text-stone-400" : "text-ink-mute"}`}>

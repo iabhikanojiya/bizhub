@@ -19,7 +19,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
           hero={{
             eyebrow: "For contractors",
             title: "Companies that hire contractors",
-            description: "Manufacturing units, warehouses and industrial businesses on WorkBridge. See who is hiring now and introduce your services.",
+            description: "Manufacturing units, warehouses and industrial businesses on BizHub. See who is hiring now and introduce your services.",
             image: { src: "/images/hero-factory.jpg", alt: "Factory floor with production lines" },
           }}
         />

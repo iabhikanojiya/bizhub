@@ -206,14 +206,14 @@ function LoginContent() {
               </div>
             </div>
 
-            <h2 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-[34px]">Welcome to WorkBridge</h2>
+            <h2 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-[34px]">Welcome to BizHub</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-ink-mute">
               Sign in with Google. New here? Pick your account type and we&apos;ll set up your workspace in under a minute.
             </p>
 
             {mismatch && existing && (
               <div className="mt-6 rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
-                <p className="font-semibold">This email is already registered with WorkBridge</p>
+                <p className="font-semibold">This email is already registered with BizHub</p>
                 <p className="mt-1 leading-relaxed">
                   {noticeEmail ? <span className="font-semibold break-all">{noticeEmail}</span> : "This Google account"} is already registered as{" "}
                   {existing === "admin" ? "an " : "a "}

@@ -10,6 +10,8 @@ import { PageHeader } from "@/components/layout/page-parts";
 import { createClient } from "@/lib/supabase/client";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { friendlyError } from "@/lib/errors";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 type Status = "new" | "read" | "handled";
 type Message = {
@@ -40,7 +42,7 @@ export default function AdminMessagesPage() {
       .select("id, name, email, phone, sender_role, subject, message, status, user_id, created_at")
       .order("created_at", { ascending: false })
       .limit(200);
-    if (error) setError(error.message);
+    if (error) setError(friendlyError(error, "Couldn\'t load this page. Please retry."));
     else {
       setRows((data ?? []) as Message[]);
       setError(null);
@@ -70,7 +72,7 @@ export default function AdminMessagesPage() {
     setBusy(m.id);
     const { error } = await createClient().from("contact_messages").update({ status }).eq("id", m.id);
     setBusy(null);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(friendlyError(error));
     setRows((prev) => prev.map((r) => (r.id === m.id ? { ...r, status } : r)));
     if (status === "handled") toast.success("Marked as handled");
   }
@@ -80,7 +82,7 @@ export default function AdminMessagesPage() {
     setBusy(m.id);
     const { error } = await createClient().from("contact_messages").delete().eq("id", m.id);
     setBusy(null);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(friendlyError(error));
     setRows((prev) => prev.filter((r) => r.id !== m.id));
     toast.success("Message deleted");
   }
@@ -104,11 +106,8 @@ export default function AdminMessagesPage() {
 
       <div className="mt-6">
         {loading ? (
-          <div className="space-y-3">
-            <div className="h-32 animate-pulse rounded-3xl bg-stone-200/60" />
-            <div className="h-32 animate-pulse rounded-3xl bg-stone-200/60" />
-          </div>
-        ) : error ? (
+        <div className="flex justify-center py-16"><LogoLoader label="Loading…" showLabel /></div>
+      ) : error ? (
           <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}{" "}
             <button onClick={() => void load()} className="ml-2 font-semibold underline">

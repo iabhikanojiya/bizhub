@@ -30,7 +30,7 @@ export function ContactPanel({
           <p className="mt-1 text-sm leading-relaxed text-ink-soft">
             {anon
               ? "Log in with a company or contractor account to see the phone number and email."
-              : "Complete your profile to see phone numbers and emails of businesses on WorkBridge."}
+              : "Complete your profile to see phone numbers and emails of businesses on BizHub."}
           </p>
         </div>
       </div>

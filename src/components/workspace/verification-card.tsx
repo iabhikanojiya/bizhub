@@ -47,7 +47,7 @@ export function VerificationCard({
         <div>
           <p className="font-display text-lg font-semibold tracking-tight text-ink">Verification under review</p>
           <p className="text-sm text-ink-soft">
-            {requestedAt ? `Requested ${timeAgo(requestedAt)}. ` : ""}The WorkBridge team is checking your business details. Your profile shows
+            {requestedAt ? `Requested ${timeAgo(requestedAt)}. ` : ""}The BizHub team is checking your business details. Your profile shows
             &ldquo;Verification pending&rdquo; until then.
           </p>
         </div>
