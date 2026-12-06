@@ -10,6 +10,7 @@ import { VerifiedBadge } from "@/components/badges";
 import { ClaimLinkDialog, type ClaimTarget } from "@/components/admin/claim-link-dialog";
 import { OriginBadge, OriginTabs, matchesOrigin, originDescription, originOf, type OriginFilter } from "@/components/admin/listing-origin";
 import { MergeDialog, type MergeListing } from "@/components/admin/merge-dialog";
+import { ALL, FilterSelect, VERIFICATION_LABEL, optionsFrom } from "@/components/admin/filter-select";
 import type { VerificationStatus } from "@/types";
 import { EmptyState, LoadingState } from "@/components/ui/states";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -54,6 +55,9 @@ export default function AdminCompaniesPage() {
   const [rows, setRows] = useState<CompanyRow[]>([]);
   const [q, setQ] = useState("");
   const [origin, setOrigin] = useState<OriginFilter>("all");
+  const [cityFilter, setCityFilter] = useState(ALL);
+  const [industryFilter, setIndustryFilter] = useState(ALL);
+  const [verifyFilter, setVerifyFilter] = useState(ALL);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -115,9 +119,20 @@ export default function AdminCompaniesPage() {
     return rows.filter(
       (c) =>
         matchesOrigin(c, origin) &&
+        (cityFilter === ALL || c.city === cityFilter) &&
+        (industryFilter === ALL || c.industry === industryFilter) &&
+        (verifyFilter === ALL || c.verification_status === verifyFilter) &&
         (!query || (c.name + " " + (c.city ?? "") + " " + (c.industry ?? "")).toLowerCase().includes(query)),
     );
-  }, [q, rows, origin]);
+  }, [q, rows, origin, cityFilter, industryFilter, verifyFilter]);
+
+  const cityOptions = useMemo(() => optionsFrom(rows, (r) => [r.city], { known: LOCATIONS }), [rows]);
+  const industryOptions = useMemo(() => optionsFrom(rows, (r) => [r.industry], { known: INDUSTRIES }), [rows]);
+  const verifyOptions = useMemo(
+    () => optionsFrom(rows, (r) => [r.verification_status], { known: ["verified", "pending", "unverified"], labelOf: (v) => VERIFICATION_LABEL[v] ?? v }),
+    [rows],
+  );
+  const filtersOn = cityFilter !== ALL || industryFilter !== ALL || verifyFilter !== ALL;
 
   function openAdd() {
     setEditing(null);
@@ -261,7 +276,22 @@ export default function AdminCompaniesPage() {
         action={<Button variant="accent" size="lg" onClick={openAdd}><Plus /> Add company</Button>}
       />
       <div><SearchBar value={q} onChange={setQ} placeholder="Search companies…" /></div>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <FilterSelect label="Cities" value={cityFilter} onChange={setCityFilter} options={cityOptions} />
+        <FilterSelect label="Industries" value={industryFilter} onChange={setIndustryFilter} options={industryOptions} />
+        <FilterSelect label="Verification" value={verifyFilter} onChange={setVerifyFilter} options={verifyOptions} />
+        {filtersOn && (
+          <button
+            type="button"
+            onClick={() => { setCityFilter(ALL); setIndustryFilter(ALL); setVerifyFilter(ALL); }}
+            className="cursor-pointer text-sm font-semibold text-brand-700 hover:underline sm:ml-1"
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
       <OriginTabs rows={rows} value={origin} onChange={setOrigin} />
+      {(filtersOn || q.trim()) && <p className="mt-2 text-sm text-ink-mute">Showing {filtered.length} of {rows.length}</p>}
 
       {loading ? (
         <LoadingState label="Loading…" className="mt-4" />
