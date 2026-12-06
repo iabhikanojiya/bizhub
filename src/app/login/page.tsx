@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { ArrowLeft, BadgeCheck, Building2, Handshake, Loader2, MapPin, ShieldCheck, Users } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { createClient } from "@/lib/supabase/client";
+import { LOCATIONS } from "@/lib/constants";
 
 const ROLE_PANEL = {
   company: {
@@ -34,7 +35,7 @@ type Role = keyof typeof ROLE_PANEL;
 const ROLES: Role[] = ["company", "contractor"];
 
 const HIGHLIGHTS = [
-  { icon: MapPin, text: "14 cities" },
+  { icon: MapPin, text: `${LOCATIONS.length} cities` },
   { icon: Handshake, text: "No bidding" },
   { icon: BadgeCheck, text: "Verified profiles" },
 ];

@@ -21,6 +21,8 @@ export const LOCATIONS = [
   "Ahmedabad",
   "Surat",
   "Vadodara",
+  "Bharuch",
+  "Ankleshwar",
   "Indore",
   "Jaipur",
   "Delhi NCR",
