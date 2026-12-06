@@ -102,6 +102,7 @@ export default async function RequirementDetailPage({ params }: { params: Promis
                     viewer={enquiryState}
                     loginNext={here}
                     triggerLabel="Apply with enquiry"
+                    unclaimed={!!company && company.claimStatus !== "claimed"}
                     placeholder="We can supply 25 trained packing helpers from 5 Oct, both shifts, with PF/ESIC…"
                   />
                 )}

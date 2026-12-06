@@ -56,6 +56,8 @@ export default function AdminEnquiriesPage() {
           message: e.message,
           status: e.status,
           createdAt: e.created_at,
+          // The receiving side has no owner yet (team-added, unclaimed)
+          awaitingOwner: fromContractor ? !!e.companies && !e.companies.claimed_by : !!e.contractors && !e.contractors.claimed_by,
         };
       });
       setRows(mapped);

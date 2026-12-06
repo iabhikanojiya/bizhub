@@ -95,6 +95,7 @@ export default async function ContractorDetailPage({ params }: { params: Promise
                     contextLabel={`Contractor in ${contractor.locations.join(", ")}. Describe the work, number of workers, city and start date.`}
                     viewer={enquiryState}
                     loginNext={here}
+                    unclaimed={contractor.claimStatus !== "claimed"}
                     placeholder="We need 20 helpers for our Pune plant from next month, two shifts…"
                   />
                 )}

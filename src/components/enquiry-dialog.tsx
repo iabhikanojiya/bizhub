@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, CheckCircle2, Loader2, Send } from "lucide-react";
+import { ArrowRight, BadgeInfo, CheckCircle2, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -38,6 +38,7 @@ export function EnquiryDialog({
   loginNext,
   triggerLabel = "Send enquiry",
   placeholder = "Introduce your business, the number of workers you can supply, timelines and rates…",
+  unclaimed = false,
 }: {
   target: EnquiryTarget;
   targetName: string;
@@ -46,6 +47,8 @@ export function EnquiryDialog({
   loginNext: string;
   triggerLabel?: string;
   placeholder?: string;
+  /** Team-added listing that its owner hasn't claimed yet: the BizHub team passes the enquiry on */
+  unclaimed?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
@@ -118,7 +121,9 @@ export function EnquiryDialog({
             </span>
             <DialogTitle className="mt-5">Enquiry sent</DialogTitle>
             <DialogDescription className="mx-auto mt-2 max-w-sm">
-              {targetName} will see your message in their Enquiries inbox. You can track it from your dashboard.
+              {unclaimed
+                ? `Our team will make sure ${targetName} receives your message, and you'll be notified when they reply. You can track it from your dashboard.`
+                : `${targetName} will see your message in their Enquiries inbox. You can track it from your dashboard.`}
             </DialogDescription>
             <Button className="mt-6" onClick={() => onOpenChange(false)}>
               Done
@@ -139,6 +144,15 @@ export function EnquiryDialog({
                   </Link>
                 )}
               </FormAlert>
+            )}
+            {unclaimed && (
+              <div className="flex gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-800">
+                <BadgeInfo size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <p>
+                  <span className="font-semibold">Unclaimed profile.</span> This listing was added by the BizHub team. The owner hasn&apos;t claimed it
+                  yet, so our team will make sure your enquiry reaches them, and you&apos;ll be notified when they reply.
+                </p>
+              </div>
             )}
             <Field label="Your message" required error={errors.message?.message} hint="10–1000 characters. Your business profile is shared with this message.">
               <Textarea {...register("message")} rows={6} placeholder={placeholder} />

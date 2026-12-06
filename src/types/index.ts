@@ -95,4 +95,6 @@ export interface Enquiry {
   message: string;
   status: EnquiryStatus;
   createdAt: string;
+  /** Admin only: sent to a team-added listing nobody has claimed yet */
+  awaitingOwner?: boolean;
 }

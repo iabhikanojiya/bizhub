@@ -30,6 +30,8 @@ function hrefFor(n: Note, role: Viewer["role"]): string {
   if (role === "admin" && n.entity_type === "profile_claim") return "/admin/claims";
   if (role === "admin" && n.entity_type === "company") return "/admin/companies";
   if (role === "admin" && n.entity_type === "contractor") return "/admin/contractors";
+  // "N enquiries are waiting for you" after claiming a listing
+  if (n.type === "new_enquiry" && (n.entity_type === "company" || n.entity_type === "contractor")) return `${base}/enquiries`;
   if (n.entity_type === "company" || n.entity_type === "contractor") return `${base}#verification`;
   return base;
 }

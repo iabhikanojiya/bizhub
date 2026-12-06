@@ -104,6 +104,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                     contextLabel={`${company.industry || "Company"} in ${company.location}. Introduce your services, capacity and the cities you cover.`}
                     viewer={enquiryState}
                     loginNext={here}
+                    unclaimed={company.claimStatus !== "claimed"}
                   />
                 )}
                 <ContactPanel
