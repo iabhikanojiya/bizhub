@@ -9,7 +9,7 @@ export const metadata = {
 
 const OPERATOR = "BizHub";
 const EMAIL = "kanojiyaabhishek29@gmail.com";
-const UPDATED = { iso: "2026-12-04", label: "4 December 2026" };
+const UPDATED = { iso: "2026-12-07", label: "7 December 2026" };
 
 const SECTIONS = [
   {
@@ -41,7 +41,7 @@ const SECTIONS = [
       "To show business listings and job posts, and to help companies and contractors find each other.",
       "To deliver enquiries and replies between businesses, and to notify you about new enquiries, replies, status changes and verification decisions.",
       "To review verification requests (for example, checking a GSTIN) and to show a “Verified” badge where appropriate.",
-      "To protect members from misuse: for example, contact details can only be revealed by signed-in members with a complete profile, up to 20 new businesses per day, and we review unusual activity.",
+      "To protect members from misuse: for example, contact details can only be revealed by signed-in members with a complete profile, up to 5 new businesses per day, and we review unusual activity.",
       "To answer messages sent through the Contact page, provide support, and meet our legal obligations.",
       "We process this data because you give it to us to use BizHub (consent), and where needed to comply with law. We do not sell your personal data, and we do not use it for advertising.",
     ],

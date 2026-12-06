@@ -10,7 +10,7 @@ import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { friendlyError } from "@/lib/errors";
 
-const DAILY_LIMIT = 20; // keep in sync with contact_for() in the database
+const DAILY_LIMIT = 5; // keep in sync with contact_for() in the database
 
 type Row = {
   viewer_id: string;

@@ -9,7 +9,7 @@ export const metadata = {
 
 const OPERATOR = "BizHub";
 const EMAIL = "kanojiyaabhishek29@gmail.com";
-const UPDATED = { iso: "2026-12-04", label: "4 December 2026" };
+const UPDATED = { iso: "2026-12-07", label: "7 December 2026" };
 
 const SECTIONS = [
   {
@@ -51,7 +51,7 @@ const SECTIONS = [
     id: "contacts",
     title: "5. Enquiries and contact details",
     body: [
-      "Business contact details are shared with signed-in members who have completed their profile, for the purpose of discussing genuine business opportunities. You may reveal up to 20 new businesses' contact details per day; businesses you have already revealed or have an enquiry with don't count.",
+      "Business contact details are shared with signed-in members who have completed their profile, for the purpose of discussing genuine business opportunities. You may reveal up to 5 new businesses' contact details per day; businesses you have already revealed or have an enquiry with don't count.",
       "You must not collect, copy, export or sell contact details or listings; use them to build marketing lists; or send spam or bulk unsolicited messages, calls or emails.",
       "Enquiries and replies are private between the two businesses (and visible to our team for support and safety). Be professional and respectful.",
     ],
