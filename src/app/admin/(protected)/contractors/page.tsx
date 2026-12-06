@@ -373,14 +373,14 @@ export default function AdminContractorsPage() {
       </Dialog>
 
       <MergeDialog
-        key={mergeRow?.id ?? "none"}
+        key={`merge-${mergeRow?.id ?? "closed"}`}
         kind="contractor"
         source={mergeRow}
         teamListings={rows.filter((r) => !r.claimed_by).map((r) => ({ id: r.id, name: r.business_name, city: r.city }))}
         onClose={() => setMergeRow(null)}
         onMerged={() => void fetchRows()}
       />
-      <ClaimLinkDialog key={claimRow?.id ?? "none"} target={claimRow} onClose={() => setClaimRow(null)} />
+      <ClaimLinkDialog key={`claim-${claimRow?.id ?? "closed"}`} target={claimRow} onClose={() => setClaimRow(null)} />
 
       <Dialog open={!!deleteRow} onOpenChange={(o) => !o && setDeleteRow(null)}>
         <DialogContent>
