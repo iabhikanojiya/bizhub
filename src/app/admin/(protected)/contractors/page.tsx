@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, GitMerge, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { VerifiedBadge, ClaimedBadge } from "@/components/badges";
+import { VerifiedBadge } from "@/components/badges";
 import type { VerificationStatus } from "@/types";
 import { EmptyState, LoadingState } from "@/components/ui/states";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,6 +19,9 @@ import { PageHeader } from "@/components/layout/page-parts";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/errors";
+import { ClaimLinkDialog, type ClaimTarget } from "@/components/admin/claim-link-dialog";
+import { OriginBadge, OriginTabs, matchesOrigin, originDescription, originOf, type OriginFilter } from "@/components/admin/listing-origin";
+import { MergeDialog, type MergeListing } from "@/components/admin/merge-dialog";
 
 type ContractorRow = {
   id: string;
@@ -37,6 +40,8 @@ type ContractorRow = {
   status: string;
   verification_status: string;
   claimed_by: string | null;
+  claimed_at: string | null;
+  created_by: string | null;
   created_at: string;
 };
 
@@ -47,12 +52,15 @@ export default function AdminContractorsPage() {
   const supabase = createClient();
   const [rows, setRows] = useState<ContractorRow[]>([]);
   const [q, setQ] = useState("");
+  const [origin, setOrigin] = useState<OriginFilter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ContractorRow | null>(null);
   const [viewRow, setViewRow] = useState<ContractorRow | null>(null);
   const [deleteRow, setDeleteRow] = useState<ContractorRow | null>(null);
+  const [claimRow, setClaimRow] = useState<ClaimTarget | null>(null);
+  const [mergeRow, setMergeRow] = useState<MergeListing | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [businessName, setBusinessName] = useState("");
@@ -98,9 +106,13 @@ export default function AdminContractorsPage() {
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
-    if (!query) return rows;
-    return rows.filter((c) => (c.business_name + " " + (c.city ?? "") + " " + (c.description ?? "")).toLowerCase().includes(query));
-  }, [q, rows]);
+    return rows.filter(
+      (c) =>
+        matchesOrigin(c, origin) &&
+        (!query || (c.business_name + " " + (c.city ?? "") + " " + (c.description ?? "")).toLowerCase().includes(query)),
+    );
+  }, [q, rows, origin]);
+
 
   function openAdd() {
     setEditing(null);
@@ -223,6 +235,7 @@ export default function AdminContractorsPage() {
         action={<Button variant="accent" size="lg" onClick={openAdd}><Plus /> Add contractor</Button>}
       />
       <div><SearchBar value={q} onChange={setQ} placeholder="Search contractors…" /></div>
+      <OriginTabs rows={rows} value={origin} onChange={setOrigin} />
       {loading ? (
         <LoadingState label="Loading…" className="mt-4" />
       ) : error ? (
@@ -241,8 +254,10 @@ export default function AdminContractorsPage() {
                       <p className="mt-0.5 line-clamp-2 text-xs text-ink-mute">{c.services.length ? c.services.map((s) => CATEGORY_MAP[s] ?? s).join(", ") : "No services"}</p>
                 </button>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-stone-100 pt-3">
-                  <div className="flex flex-wrap gap-1.5"><ClaimedBadge status={c.claimed_by ? "claimed" : "unclaimed"} /><VerifiedBadge status={c.verification_status as VerificationStatus} /></div>
+                  <div className="flex flex-wrap gap-1.5"><OriginBadge row={c} /><VerifiedBadge status={c.verification_status as VerificationStatus} /></div>
                   <div className="flex shrink-0 gap-1">
+                        {!c.claimed_by && <Button variant="ghost" size="sm" aria-label="Claim link" title="Claim link for the owner" onClick={() => setClaimRow({ kind: "contractor", id: c.id, business_name: c.business_name, phone: c.phone })}><Link2 className="h-4 w-4" /></Button>}
+                        {originOf(c) === "self" && <Button variant="ghost" size="sm" aria-label="Merge duplicate" title="Merge into your team listing" onClick={() => setMergeRow({ id: c.id, name: c.business_name, city: c.city })}><GitMerge className="h-4 w-4" /></Button>}
                         <Button variant="ghost" size="sm" aria-label="View contractor" title="View" onClick={() => setViewRow(c)}><Eye className="h-4 w-4" /></Button>
                         <Button variant="ghost" size="sm" aria-label="Edit contractor" title="Edit" onClick={() => openEdit(c)}><Pencil className="h-4 w-4" /></Button>
                         <Button variant="ghost" size="sm" aria-label="Delete contractor" title="Delete" onClick={() => setDeleteRow(c)}><Trash2 className="h-4 w-4" /></Button>
@@ -254,16 +269,18 @@ export default function AdminContractorsPage() {
           {/* Tablet and up: table */}
           <div className="hidden md:block">
           <Table>
-            <TableHeader><TableRow><TableHead>Business</TableHead><TableHead>Location</TableHead><TableHead>Owner</TableHead><TableHead>Verified</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Business</TableHead><TableHead>Location</TableHead><TableHead>Listing</TableHead><TableHead>Verified</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
             <TableBody>
               {filtered.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell><p className="font-medium">{c.business_name}</p><p className="text-xs text-ink-mute">{c.services.length ? c.services.map((s) => CATEGORY_MAP[s] ?? s).join(", ") : "No services"} · {c.worker_capacity ?? "—"} workers</p></TableCell>
                   <TableCell>{c.city ?? "—"}</TableCell>
-                  <TableCell><ClaimedBadge status={c.claimed_by ? "claimed" : "unclaimed"} /></TableCell>
+                  <TableCell><OriginBadge row={c} /></TableCell>
                   <TableCell><VerifiedBadge status={c.verification_status as any} /></TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
+                      {!c.claimed_by && <Button variant="ghost" size="sm" aria-label="Claim link" title="Claim link for the owner" onClick={() => setClaimRow({ kind: "contractor", id: c.id, business_name: c.business_name, phone: c.phone })}><Link2 className="h-4 w-4" /></Button>}
+                      {originOf(c) === "self" && <Button variant="ghost" size="sm" aria-label="Merge duplicate" title="Merge into your team listing" onClick={() => setMergeRow({ id: c.id, name: c.business_name, city: c.city })}><GitMerge className="h-4 w-4" /></Button>}
                       <Button variant="ghost" size="sm" aria-label="View contractor" title="View" onClick={() => setViewRow(c)}><Eye className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="sm" aria-label="Edit contractor" title="Edit" onClick={() => openEdit(c)}><Pencil className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="sm" aria-label="Delete contractor" title="Delete" onClick={() => setDeleteRow(c)}><Trash2 className="h-4 w-4" /></Button>
@@ -343,6 +360,9 @@ export default function AdminContractorsPage() {
               <p><span className="font-semibold">Experience:</span> {viewRow.experience_years ?? "—"} yrs</p>
               <p><span className="font-semibold">Description:</span> {viewRow.description ?? "—"}</p>
               <p><span className="font-semibold">Status:</span> {viewRow.status} · {viewRow.verification_status}</p>
+              <p>
+                <span className="font-semibold">Listing:</span>{" "}{originDescription(viewRow)}
+              </p>
             </div>
           )}
           <div className="flex justify-end gap-2">
@@ -351,6 +371,16 @@ export default function AdminContractorsPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <MergeDialog
+        key={mergeRow?.id ?? "none"}
+        kind="contractor"
+        source={mergeRow}
+        teamListings={rows.filter((r) => !r.claimed_by).map((r) => ({ id: r.id, name: r.business_name, city: r.city }))}
+        onClose={() => setMergeRow(null)}
+        onMerged={() => void fetchRows()}
+      />
+      <ClaimLinkDialog key={claimRow?.id ?? "none"} target={claimRow} onClose={() => setClaimRow(null)} />
 
       <Dialog open={!!deleteRow} onOpenChange={(o) => !o && setDeleteRow(null)}>
         <DialogContent>

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { Database } from "@/lib/supabase/database.types";
-import { homeForRole, safeNextPath } from "@/lib/auth/redirects";
+import { homeForRole, isClaimPath, safeNextPath } from "@/lib/auth/redirects";
 
 type CookieToSet = { name: string; value: string; options?: Parameters<NextResponse["cookies"]["set"]>[2] };
 
@@ -97,6 +97,13 @@ export async function GET(request: NextRequest) {
     // Short-lived, so the login page can show which email this is about (kept out of the URL)
     response.cookies.set("wb_notice_email", user.email ?? "", { path: "/login", maxAge: 300, sameSite: "lax" });
     return response;
+  }
+
+  // Came from a claim-invite link: back to it, so the owner can take over the listing
+  // instead of creating a new one in onboarding
+  const nextParam = searchParams.get("next");
+  if (isClaimPath(nextParam) && profile.role !== "admin") {
+    return redirectTo(nextParam);
   }
 
   if (!profile.role) {

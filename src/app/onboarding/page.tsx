@@ -1,12 +1,15 @@
 import Image from "next/image";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, Clock, Phone } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { FormAlert } from "@/components/forms/form-parts";
 import { requireAuth } from "@/lib/supabase/auth";
 import { getMyBusiness } from "@/lib/business";
+import { createClient } from "@/lib/supabase/server";
+import { Button } from "@/components/ui/button";
+import { cancelListingClaim } from "./actions";
 import { hasGoogleIdentity } from "@/lib/auth/redirects";
 import { cn } from "@/lib/utils";
 import OnboardingForm from "./OnboardingForm";
@@ -33,12 +36,12 @@ const COPY: Record<Role, Record<string, { title: string; text: string }>> = {
   },
 };
 
-export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ role?: string; new?: string }> }) {
   const { user, profile } = await requireAuth();
   if (profile.role === "admin") redirect("/admin");
 
   // Account type: saved role, else the choice made on the login page (URL hint, then cookie)
-  const { role: hintParam } = await searchParams;
+  const { role: hintParam, new: newParam } = await searchParams;
   const hintCookie = (await cookies()).get("wb_role")?.value;
   const hint = hintParam === "contractor" || hintParam === "company" ? hintParam : hintCookie === "contractor" ? "contractor" : "company";
   const role: Role = (profile.role as Role | null) ?? hint;
@@ -46,6 +49,14 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   const me = await getMyBusiness();
   const step = profile.role ? currentStep(me) : "business";
   if (step === "done") redirect(LANDING[role]);
+
+  // A request to claim a team-added listing (sent from the "Is this your business?" step)
+  let claim: { business_name: string | null; city: string | null; phone: string; status: "pending" | "rejected" } | null = null;
+  if (profile.role && step === "business") {
+    const { data } = await (await createClient()).rpc("my_listing_claim");
+    claim = data?.[0] ?? null;
+  }
+  const skipMatch = newParam === "1" || claim?.status === "rejected";
 
   const steps = STEPS[role];
   const index = steps.findIndex((s) => s.id === step);
@@ -101,8 +112,19 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
               <div className="mt-6">
                 <FormAlert>BizHub accounts are set up with Google sign-in. Please log out and continue with Google.</FormAlert>
               </div>
+            ) : step === "business" && claim?.status === "pending" ? (
+              <ClaimPending name={claim.business_name} city={claim.city} phone={claim.phone} />
             ) : step === "business" ? (
-              <OnboardingForm role={role} defaultName="" />
+              <>
+                {claim?.status === "rejected" && (
+                  <div className="mt-6">
+                    <FormAlert>
+                      We couldn&apos;t confirm that {claim.business_name ?? "that listing"} is yours. Create your own listing below, or contact us if you think this is a mistake.
+                    </FormAlert>
+                  </div>
+                )}
+                <OnboardingForm role={role} defaultName="" skipMatch={skipMatch} />
+              </>
             ) : step === "photo" && me.kind === "company" && me.company ? (
               <PhotoStep
                 kind="company"
@@ -170,6 +192,31 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
           </ol>
         </div>
       </aside>
+    </div>
+  );
+}
+
+/** Waiting for the BizHub team to confirm a claim request. */
+function ClaimPending({ name, city, phone }: { name: string | null; city: string | null; phone: string }) {
+  return (
+    <div className="mt-8 space-y-5">
+      <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-amber-800">
+          <Clock size={13} aria-hidden="true" /> Request sent
+        </p>
+        <p className="mt-3 font-display text-xl font-semibold text-ink">{name ?? "Your business"}</p>
+        {city && <p className="text-sm text-ink-mute">{city}</p>}
+        <p className="mt-4 flex items-start gap-2 text-[15px] leading-relaxed text-ink-soft">
+          <Phone size={16} className="mt-1 shrink-0 text-brand-600" aria-hidden="true" />
+          <span>
+            The BizHub team will call you on <span className="font-semibold text-ink">{phone}</span> to confirm it&apos;s your business, usually within one working day.
+            Once confirmed, the listing is linked to this account and you can finish setting it up.
+          </span>
+        </p>
+      </div>
+      <form action={cancelListingClaim}>
+        <Button type="submit" variant="outline" size="lg" className="w-full">Cancel request and create a new listing</Button>
+      </form>
     </div>
   );
 }

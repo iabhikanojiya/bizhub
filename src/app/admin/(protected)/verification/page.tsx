@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import { EmptyState, LoadingState } from "@/components/ui/states";
 import { PageHeader } from "@/components/layout/page-parts";
-import { ClaimedBadge, VerifiedBadge } from "@/components/badges";
+import { VerifiedBadge } from "@/components/badges";
+import { OriginBadge, originOf } from "@/components/admin/listing-origin";
 import { createClient } from "@/lib/supabase/client";
 import { timeAgo } from "@/lib/format";
 import type { VerificationStatus } from "@/lib/supabase/database.types";
@@ -30,6 +31,9 @@ type Item = {
   requestedAt: string | null;
   note: string | null;
   owned: boolean;
+  claimed_by: string | null;
+  created_by: string | null;
+  claimed_at: string | null;
   contact: Contact;
   createdAt: string;
 };
@@ -52,11 +56,11 @@ export default function AdminVerificationPage() {
     const [co, ct] = await Promise.all([
       supabase
         .from("companies")
-        .select("id, name, city, industry, gst, verification_status, verification_requested_at, verification_note, claimed_by, created_at, company_contacts(contact_name, phone, email)"),
+        .select("id, name, city, industry, gst, verification_status, verification_requested_at, verification_note, claimed_by, claimed_at, created_by, created_at, company_contacts(contact_name, phone, email)"),
       supabase
         .from("contractors")
         .select(
-          "id, business_name, city, worker_capacity, gst, verification_status, verification_requested_at, verification_note, claimed_by, created_at, contractor_contacts(contact_name, phone, email)",
+          "id, business_name, city, worker_capacity, gst, verification_status, verification_requested_at, verification_note, claimed_by, claimed_at, created_by, created_at, contractor_contacts(contact_name, phone, email)",
         ),
     ]);
     if (co.error || ct.error) {
@@ -66,19 +70,21 @@ export default function AdminVerificationPage() {
     }
     type CoRow = {
       id: string; name: string; city: string | null; industry: string | null; gst: string | null; verification_status: VerificationStatus;
-      verification_requested_at: string | null; verification_note: string | null; claimed_by: string | null; created_at: string; company_contacts: Contact;
+      verification_requested_at: string | null; verification_note: string | null; claimed_by: string | null; claimed_at: string | null; created_by: string | null;
+      created_at: string; company_contacts: Contact;
     };
     type CtRow = Omit<CoRow, "name" | "industry" | "company_contacts"> & { business_name: string; worker_capacity: number | null; contractor_contacts: Contact };
     const all: Item[] = [
       ...((co.data ?? []) as unknown as CoRow[]).map((r) => ({
         id: r.id, table: "companies" as const, kind: "Company" as const, name: r.name, city: r.city, detail: r.industry, gst: r.gst,
         status: r.verification_status, requestedAt: r.verification_requested_at, note: r.verification_note, owned: !!r.claimed_by,
-        contact: r.company_contacts, createdAt: r.created_at,
+        claimed_by: r.claimed_by, created_by: r.created_by, claimed_at: r.claimed_at, contact: r.company_contacts, createdAt: r.created_at,
       })),
       ...((ct.data ?? []) as unknown as CtRow[]).map((r) => ({
         id: r.id, table: "contractors" as const, kind: "Contractor" as const, name: r.business_name, city: r.city,
         detail: r.worker_capacity ? `Up to ${r.worker_capacity} workers` : null, gst: r.gst, status: r.verification_status,
-        requestedAt: r.verification_requested_at, note: r.verification_note, owned: !!r.claimed_by, contact: r.contractor_contacts, createdAt: r.created_at,
+        requestedAt: r.verification_requested_at, note: r.verification_note, owned: !!r.claimed_by,
+        claimed_by: r.claimed_by, created_by: r.created_by, claimed_at: r.claimed_at, contact: r.contractor_contacts, createdAt: r.created_at,
       })),
     ];
     setItems(all);
@@ -178,10 +184,13 @@ export default function AdminVerificationPage() {
                           ) : (
                             <span className="rounded-full border border-stone-200 px-2.5 py-0.5 text-xs font-semibold text-ink-mute">Added by you · verify directly</span>
                           )}
-                          <ClaimedBadge status={item.owned ? "claimed" : "unclaimed"} />
+                          <OriginBadge row={item} />
                         </div>
                         <p className="mt-1 text-sm text-ink-mute">
                           {[item.city, item.detail].filter(Boolean).join(" · ") || "No details"}
+                          {originOf(item) === "claimed" && item.claimed_at && (
+                            <span className="ml-2 text-moss-800">· claimed {timeAgo(item.claimed_at)}</span>
+                          )}
                           {item.status === "pending" && item.requestedAt && (
                             <span className="ml-2 inline-flex items-center gap-1 text-brand-700">
                               <Clock size={13} aria-hidden="true" /> requested {timeAgo(item.requestedAt)}

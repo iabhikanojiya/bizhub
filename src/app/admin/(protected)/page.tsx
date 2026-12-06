@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, Users, FileText, Inbox, UserCheck, ShieldCheck, ArrowRight } from "lucide-react";
+import { Building2, Users, FileText, Inbox, UserCheck, ShieldCheck, ArrowRight, ClipboardList } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/layout/page-parts";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +18,7 @@ export default async function AdminOverview() {
     { data: unclaimedContractors },
     { data: pendingCompanies },
     { data: pendingContractors },
+    { count: pendingClaimsCount },
   ] = await Promise.all([
     supabase.from("companies").select("id", { count: "exact", head: true }),
     supabase.from("contractors").select("id", { count: "exact", head: true }),
@@ -28,6 +29,7 @@ export default async function AdminOverview() {
     supabase.from("contractors").select("id").is("claimed_by", null).limit(100),
     supabase.from("companies").select("id").eq("verification_status", "pending").limit(100),
     supabase.from("contractors").select("id").eq("verification_status", "pending").limit(100),
+    supabase.from("profile_claims").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
 
   const totalCompanies = companiesCount ?? 0;
@@ -37,7 +39,10 @@ export default async function AdminOverview() {
   const unclaimed = (unclaimedCompanies?.length ?? 0) + (unclaimedContractors?.length ?? 0);
   const pendingVerif = (pendingCompanies?.length ?? 0) + (pendingContractors?.length ?? 0);
 
+  const pendingClaims = pendingClaimsCount ?? 0;
+
   const shortcuts = [
+    { href: "/admin/claims", label: "Claim requests", desc: pendingClaims ? `${pendingClaims} waiting for a call` : "No requests waiting" },
     { href: "/admin/companies", label: "Manage listings", desc: `${unclaimed} team-listed profiles managed by admin` },
     { href: "/admin/verification", label: "Verify businesses", desc: `${pendingVerif} pending checks` },
     { href: "/admin/requirements", label: "Manage requirements", desc: `${publishedCount ?? 0} published` },
@@ -53,11 +58,12 @@ export default async function AdminOverview() {
         <StatCard label="Requirements" value={totalRequirements} icon={FileText} />
         <StatCard label="Enquiries" value={totalEnquiries} icon={Inbox} />
       </div>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+      <div className="mt-4 grid gap-2 sm:grid-cols-3">
         <StatCard label="Team-listed profiles" value={unclaimed} icon={UserCheck} hint="no owner account" />
         <StatCard label="Pending verification" value={pendingVerif} icon={ShieldCheck} />
+        <StatCard label="Claim requests" value={pendingClaims} icon={ClipboardList} hint="waiting for a call" />
       </div>
-      <div className="mt-6 grid gap-3 md:grid-cols-3">
+      <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {shortcuts.map((s) => (
           <Link key={s.href} href={s.href}>
             <Card className="transition-shadow hover:shadow-md">

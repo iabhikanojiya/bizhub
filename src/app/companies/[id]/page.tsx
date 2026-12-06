@@ -7,6 +7,7 @@ import { EnquiryDialog } from "@/components/enquiry-dialog";
 import { ContactPanel } from "@/components/contact-panel";
 import { RequirementCard } from "@/components/cards";
 import { EmptyState } from "@/components/ui/states";
+import { ClaimThisBusiness, canOfferClaim } from "@/components/listing/claim-cta";
 import { ContentCard, DetailHero, FactList } from "@/components/listing/detail-parts";
 import { businessImage } from "@/lib/images";
 import { getCompanyById, isUuid, listOpenRequirements } from "@/lib/data/marketplace";
@@ -136,6 +137,8 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                 />
               </div>
             </div>
+
+            {company.claimStatus !== "claimed" && canOfferClaim(me, "company") && <ClaimThisBusiness kind="company" id={company.id} />}
           </aside>
         </div>
       </main>

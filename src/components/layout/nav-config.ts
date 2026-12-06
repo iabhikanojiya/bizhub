@@ -13,7 +13,8 @@ export type NavIconName =
   | "Settings"
   | "ClipboardList"
   | "Mail"
-  | "Eye";
+  | "Eye"
+  | "Link2";
 
 export interface NavItem {
   href: string;
@@ -71,6 +72,8 @@ export const adminSidebar: NavItem[] = [
   { href: "/admin/messages", label: "Messages", icon: "Mail" },
   { href: "/admin/contact-views", label: "Contact views", icon: "Eye" },
   { href: "/admin/verification", label: "Verification", icon: "ShieldCheck" },
+  { href: "/admin/claims", label: "Claim requests", icon: "ClipboardList" },
+  { href: "/admin/claim-links", label: "Claim links", icon: "Link2" },
   { href: "/admin/categories", label: "Categories", icon: "Tags" },
   { href: "/admin/locations", label: "Locations", icon: "MapPin" },
   { href: "/admin/settings", label: "Settings", icon: "Settings" },

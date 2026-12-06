@@ -26,6 +26,10 @@ type Note = {
 function hrefFor(n: Note, role: Viewer["role"]): string {
   const base = role === "company" ? "/company" : role === "contractor" ? "/contractor" : role === "admin" ? "/admin" : "/";
   if (n.entity_type === "enquiry" && n.entity_id) return `${base}/enquiries/${n.entity_id}`;
+  // Admin alerts: claim requests and used claim links
+  if (role === "admin" && n.entity_type === "profile_claim") return "/admin/claims";
+  if (role === "admin" && n.entity_type === "company") return "/admin/companies";
+  if (role === "admin" && n.entity_type === "contractor") return "/admin/contractors";
   if (n.entity_type === "company" || n.entity_type === "contractor") return `${base}#verification`;
   return base;
 }

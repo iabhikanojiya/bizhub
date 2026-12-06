@@ -588,6 +588,23 @@ export type Database = {
           }
         ];
       };
+      claim_invites: {
+        Row: {
+          id: string;
+          contractor_id: string | null;
+          company_id: string | null;
+          token_hash: string;
+          created_by: string | null;
+          created_at: string;
+          expires_at: string;
+          used_at: string | null;
+          used_by: string | null;
+          revoked_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       notifications: {
         Row: {
           id: string;
@@ -799,6 +816,53 @@ export type Database = {
       };
       request_verification: {
         Args: { p_gst?: string | null };
+        Returns: string;
+      };
+      create_contractor_claim_invite: {
+        Args: { p_contractor_id: string };
+        Returns: string;
+      };
+      get_claim_invite: {
+        Args: { p_token: string };
+        Returns: { status: string; kind: "company" | "contractor" | null; listing_id: string | null; business_name: string | null; city: string | null }[];
+      };
+      find_similar_listings: {
+        Args: { p_kind: string; p_name: string; p_city: string | null };
+        Returns: { id: string; name: string; city: string | null }[];
+      };
+      request_listing_claim: {
+        Args: { p_kind: string; p_listing_id: string; p_phone: string };
+        Returns: string;
+      };
+      my_listing_claim: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; kind: "company" | "contractor"; listing_id: string; business_name: string | null; city: string | null;
+          phone: string; status: "pending" | "rejected"; created_at: string;
+        }[];
+      };
+      cancel_my_listing_claim: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
+      merge_listings: {
+        Args: { p_kind: string; p_team_id: string; p_owner_listing_id: string };
+        Returns: undefined;
+      };
+      approve_listing_claim: {
+        Args: { p_claim_id: string };
+        Returns: undefined;
+      };
+      reject_listing_claim: {
+        Args: { p_claim_id: string };
+        Returns: undefined;
+      };
+      create_company_claim_invite: {
+        Args: { p_company_id: string };
+        Returns: string;
+      };
+      redeem_claim_invite: {
+        Args: { p_token: string };
         Returns: string;
       };
       contact_for: {

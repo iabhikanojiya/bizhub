@@ -12,7 +12,13 @@ import { hasGoogleIdentity, homeForRole } from "@/lib/auth/redirects";
 import { onboardingSchema } from "@/schemas";
 import type { UserRole } from "@/lib/supabase/database.types";
 
-export type OnboardingState = { error: string | null };
+export type ListingMatch = { id: string; name: string; city: string | null };
+export type OnboardingState = {
+  error: string | null;
+  /** Team-added listings that look like this business: asked "Is this yours?" before creating a new one */
+  matches?: ListingMatch[];
+  values?: { businessName: string; city: string };
+};
 
 // Postgres unique_violation: another request already created this user's listing
 const UNIQUE_VIOLATION = "23505";
@@ -71,6 +77,21 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
     if (!role) return { error: "We couldn't save your account type. Please try again." };
   }
 
+  // Before creating a new listing: is this business already listed by the team?
+  // The user can say "this is mine" (claim request) or "none of these" (skipMatch=1).
+  const owns = role === "company" ? await getCompanyForUser(user.id) : role === "contractor" ? await getContractorForUser(user.id) : null;
+  if (!owns && (role === "company" || role === "contractor") && formData.get("skipMatch") !== "1") {
+    const { data: matches, error: matchError } = await supabase.rpc("find_similar_listings", {
+      p_kind: role,
+      p_name: values.businessName,
+      p_city: values.city,
+    });
+    if (matchError) console.error("find_similar_listings failed", matchError.message);
+    if (matches?.length) {
+      return { error: null, matches, values: { businessName: values.businessName, city: values.city } };
+    }
+  }
+
   // Idempotent: reuse an existing listing. The unique index on claimed_by
   // (migration 010) is the final safeguard against concurrent submissions.
   if (role === "company") {
@@ -107,6 +128,36 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
 
   // Continue the setup wizard with the next missing step
   redirect("/onboarding");
+}
+
+// ---------------------------------------------------------------------------
+// "This is my business": claim a team-added listing instead of creating one
+// ---------------------------------------------------------------------------
+
+export type ClaimRequestState = { error: string | null };
+
+export async function requestListingClaim(_prev: ClaimRequestState, formData: FormData): Promise<ClaimRequestState> {
+  const listingId = String(formData.get("listingId") ?? "");
+  const kind = String(formData.get("kind") ?? "");
+  const phone = normalizePhone(String(formData.get("phone") ?? ""));
+  if (!phone || !isValidPhone(phone)) return { error: "Enter a valid 10-digit mobile number." };
+  if (kind !== "company" && kind !== "contractor") return { error: "Something went wrong. Please try again." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("request_listing_claim", { p_kind: kind, p_listing_id: listingId, p_phone: phone });
+  if (error) {
+    console.error("request_listing_claim failed", error.message);
+    const known = ["already managed", "already has a business", "doesn't match", "valid 10-digit"];
+    return { error: known.some((k) => error.message.includes(k)) ? error.message : "We couldn't send your request. Please try again." };
+  }
+  redirect("/onboarding");
+}
+
+/** Withdraw the request and set up a new listing instead. */
+export async function cancelListingClaim(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.rpc("cancel_my_listing_claim");
+  redirect("/onboarding?new=1");
 }
 
 // ---------------------------------------------------------------------------

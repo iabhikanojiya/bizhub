@@ -15,6 +15,7 @@ import {
   FileText,
   Inbox,
   LayoutDashboard,
+  Link2,
   Mail,
   MapPin,
   MoreHorizontal,
@@ -50,6 +51,7 @@ const iconMap: Record<NavIconName, React.ComponentType<{ size?: number; classNam
   ClipboardList,
   Mail,
   Eye,
+  Link2,
 };
 
 export type VerificationBadge = { status: "verified" | "pending" | "unverified"; href: string };

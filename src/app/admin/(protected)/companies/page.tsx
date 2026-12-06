@@ -2,11 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, GitMerge, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { VerifiedBadge, ClaimedBadge } from "@/components/badges";
+import { VerifiedBadge } from "@/components/badges";
+import { ClaimLinkDialog, type ClaimTarget } from "@/components/admin/claim-link-dialog";
+import { OriginBadge, OriginTabs, matchesOrigin, originDescription, originOf, type OriginFilter } from "@/components/admin/listing-origin";
+import { MergeDialog, type MergeListing } from "@/components/admin/merge-dialog";
 import type { VerificationStatus } from "@/types";
 import { EmptyState, LoadingState } from "@/components/ui/states";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -41,6 +44,8 @@ type CompanyRow = {
   status: string;
   verification_status: string;
   claimed_by: string | null;
+  claimed_at: string | null;
+  created_by: string | null;
   created_at: string;
 };
 
@@ -48,12 +53,15 @@ export default function AdminCompaniesPage() {
   const supabase = createClient();
   const [rows, setRows] = useState<CompanyRow[]>([]);
   const [q, setQ] = useState("");
+  const [origin, setOrigin] = useState<OriginFilter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<CompanyRow | null>(null);
   const [viewRow, setViewRow] = useState<CompanyRow | null>(null);
   const [deleteRow, setDeleteRow] = useState<CompanyRow | null>(null);
+  const [claimRow, setClaimRow] = useState<ClaimTarget | null>(null);
+  const [mergeRow, setMergeRow] = useState<MergeListing | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Form state
@@ -104,9 +112,12 @@ export default function AdminCompaniesPage() {
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
-    if (!query) return rows;
-    return rows.filter((c) => (c.name + " " + (c.city ?? "") + " " + (c.industry ?? "")).toLowerCase().includes(query));
-  }, [q, rows]);
+    return rows.filter(
+      (c) =>
+        matchesOrigin(c, origin) &&
+        (!query || (c.name + " " + (c.city ?? "") + " " + (c.industry ?? "")).toLowerCase().includes(query)),
+    );
+  }, [q, rows, origin]);
 
   function openAdd() {
     setEditing(null);
@@ -250,6 +261,7 @@ export default function AdminCompaniesPage() {
         action={<Button variant="accent" size="lg" onClick={openAdd}><Plus /> Add company</Button>}
       />
       <div><SearchBar value={q} onChange={setQ} placeholder="Search companies…" /></div>
+      <OriginTabs rows={rows} value={origin} onChange={setOrigin} />
 
       {loading ? (
         <LoadingState label="Loading…" className="mt-4" />
@@ -270,8 +282,10 @@ export default function AdminCompaniesPage() {
                       <p className="mt-0.5 text-xs text-ink-mute">{c.industry ?? "—"} · {c.city ?? "—"}</p>
                 </button>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-stone-100 pt-3">
-                  <div className="flex flex-wrap gap-1.5"><ClaimedBadge status={c.claimed_by ? "claimed" : "unclaimed"} /><VerifiedBadge status={c.verification_status as VerificationStatus} /></div>
+                  <div className="flex flex-wrap gap-1.5"><OriginBadge row={c} /><VerifiedBadge status={c.verification_status as VerificationStatus} /></div>
                   <div className="flex shrink-0 gap-1">
+                        {!c.claimed_by && <Button variant="ghost" size="sm" aria-label="Claim link" title="Claim link for the owner" onClick={() => setClaimRow({ kind: "company", id: c.id, business_name: c.name, phone: c.phone })}><Link2 className="h-4 w-4" /></Button>}
+                        {originOf(c) === "self" && <Button variant="ghost" size="sm" aria-label="Merge duplicate" title="Merge into your team listing" onClick={() => setMergeRow({ id: c.id, name: c.name, city: c.city })}><GitMerge className="h-4 w-4" /></Button>}
                         <Button variant="ghost" size="sm" aria-label="View company" title="View" onClick={() => setViewRow(c)}><Eye className="h-4 w-4" /></Button>
                         <Button variant="ghost" size="sm" aria-label="Edit company" title="Edit" onClick={() => openEdit(c)}><Pencil className="h-4 w-4" /></Button>
                         <Button variant="ghost" size="sm" aria-label="Delete company" title="Delete" onClick={() => setDeleteRow(c)}><Trash2 className="h-4 w-4" /></Button>
@@ -283,16 +297,18 @@ export default function AdminCompaniesPage() {
           {/* Tablet and up: table */}
           <div className="hidden md:block">
           <Table>
-            <TableHeader><TableRow><TableHead>Business</TableHead><TableHead>Location</TableHead><TableHead>Owner</TableHead><TableHead>Verified</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Business</TableHead><TableHead>Location</TableHead><TableHead>Listing</TableHead><TableHead>Verified</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
             <TableBody>
               {filtered.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell><p className="font-medium">{c.name}</p><p className="text-xs text-ink-mute">{c.industry ?? "—"}</p></TableCell>
                   <TableCell>{c.city ?? "—"}</TableCell>
-                  <TableCell><ClaimedBadge status={c.claimed_by ? "claimed" : "unclaimed"} /></TableCell>
+                  <TableCell><OriginBadge row={c} /></TableCell>
                   <TableCell><VerifiedBadge status={c.verification_status as any} /></TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
+                      {!c.claimed_by && <Button variant="ghost" size="sm" aria-label="Claim link" title="Claim link for the owner" onClick={() => setClaimRow({ kind: "company", id: c.id, business_name: c.name, phone: c.phone })}><Link2 className="h-4 w-4" /></Button>}
+                      {originOf(c) === "self" && <Button variant="ghost" size="sm" aria-label="Merge duplicate" title="Merge into your team listing" onClick={() => setMergeRow({ id: c.id, name: c.name, city: c.city })}><GitMerge className="h-4 w-4" /></Button>}
                       <Button variant="ghost" size="sm" aria-label="View company" title="View" onClick={() => setViewRow(c)}><Eye className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="sm" aria-label="Edit company" title="Edit" onClick={() => openEdit(c)}><Pencil className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="sm" aria-label="Delete company" title="Delete" onClick={() => setDeleteRow(c)}><Trash2 className="h-4 w-4" /></Button>
@@ -413,6 +429,7 @@ export default function AdminCompaniesPage() {
               <p><span className="font-semibold">Banner:</span> {viewRow.cover_image_url ? "Uploaded" : "Stock photo"}</p>
               <p><span className="font-semibold">Description:</span> {viewRow.description ?? "—"}</p>
               <p><span className="font-semibold">Status:</span> {viewRow.status} · {viewRow.verification_status}</p>
+              <p><span className="font-semibold">Listing:</span> {originDescription(viewRow)}</p>
             </div>
           )}
           <div className="flex justify-end gap-2">
@@ -423,6 +440,16 @@ export default function AdminCompaniesPage() {
       </Dialog>
 
       {/* Delete Confirmation */}
+      <MergeDialog
+        key={mergeRow?.id ?? "none"}
+        kind="company"
+        source={mergeRow}
+        teamListings={rows.filter((r) => !r.claimed_by).map((r) => ({ id: r.id, name: r.name, city: r.city }))}
+        onClose={() => setMergeRow(null)}
+        onMerged={() => void fetchRows()}
+      />
+      <ClaimLinkDialog key={claimRow?.id ?? "none"} target={claimRow} onClose={() => setClaimRow(null)} />
+
       <Dialog open={!!deleteRow} onOpenChange={(o) => !o && setDeleteRow(null)}>
         <DialogContent>
           <DialogHeader>

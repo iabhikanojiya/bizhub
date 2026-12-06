@@ -44,6 +44,19 @@ export function safeNextPath(next: string | null | undefined, role: UserRole | n
   return url.pathname + url.search;
 }
 
+/**
+ * A claim page: an invite link (/claim/<64 hex chars>) or a listing's "claim this
+ * listing" page (/claim-listing/<company|contractor>/<uuid>). Valid for any
+ * signed-in user, with or without a role.
+ */
+export function isClaimPath(path: string | null | undefined): path is string {
+  return (
+    !!path &&
+    (/^\/claim\/[0-9a-f]{64}$/.test(path) ||
+      /^\/claim-listing\/(company|contractor)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(path))
+  );
+}
+
 /** True when the Supabase user has a Google identity. */
 export function hasGoogleIdentity(user: { app_metadata?: Record<string, unknown> } | null | undefined): boolean {
   const meta = user?.app_metadata ?? {};

@@ -5,6 +5,7 @@ import { SiteHeader, SiteFooter } from "@/components/layout/site";
 import { VerifiedBadge, ClaimedBadge } from "@/components/badges";
 import { EnquiryDialog } from "@/components/enquiry-dialog";
 import { ContactPanel } from "@/components/contact-panel";
+import { ClaimThisBusiness, canOfferClaim } from "@/components/listing/claim-cta";
 import { ChipList, ContentCard, DetailHero, FactList } from "@/components/listing/detail-parts";
 import { CATEGORY_MAP } from "@/lib/constants";
 import { contractorImage } from "@/lib/images";
@@ -113,6 +114,8 @@ export default async function ContractorDetailPage({ params }: { params: Promise
                 />
               </div>
             </div>
+
+            {contractor.claimStatus !== "claimed" && canOfferClaim(me, "contractor") && <ClaimThisBusiness kind="contractor" id={contractor.id} />}
 
             {matching.length > 0 && (
               <div className="rounded-[28px] border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
