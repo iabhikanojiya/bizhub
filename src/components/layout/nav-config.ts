@@ -40,7 +40,7 @@ export const companySidebar: NavItem[] = [
 
 export const contractorNav: NavItem[] = [
   { href: "/contractor", label: "Home", icon: "LayoutDashboard" },
-  { href: "/contractor/opportunities", label: "Opportunities", icon: "Briefcase" },
+  { href: "/contractor/opportunities", label: "Jobs", icon: "Briefcase" },
   { href: "/contractor/companies", label: "Companies", icon: "Building2" },
   { href: "/contractor/enquiries", label: "Enquiries", icon: "Inbox" },
   { href: "/contractor/profile", label: "Profile", icon: "User" },
@@ -52,6 +52,14 @@ export const contractorSidebar: NavItem[] = [
   { href: "/contractor/companies", label: "Find Companies", icon: "Building2" },
   { href: "/contractor/enquiries", label: "Enquiries", icon: "Inbox" },
   { href: "/contractor/profile", label: "Business Profile", icon: "User" },
+];
+
+/** Admin bottom bar on phones: the four busiest pages; the rest go in "More". */
+export const adminNav: NavItem[] = [
+  { href: "/admin", label: "Overview", icon: "LayoutDashboard" },
+  { href: "/admin/companies", label: "Companies", icon: "Building2" },
+  { href: "/admin/contractors", label: "Contractors", icon: "Users" },
+  { href: "/admin/verification", label: "Verify", icon: "ShieldCheck" },
 ];
 
 export const adminSidebar: NavItem[] = [
@@ -67,3 +75,5 @@ export const adminSidebar: NavItem[] = [
   { href: "/admin/locations", label: "Locations", icon: "MapPin" },
   { href: "/admin/settings", label: "Settings", icon: "Settings" },
 ];
+
+export const adminMoreNav: NavItem[] = adminSidebar.filter((i) => !adminNav.some((n) => n.href === i.href));

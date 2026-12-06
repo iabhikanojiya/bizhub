@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ui/states";
 import { useEffect, useState } from "react";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/errors";
-import { LogoLoader } from "@/components/ui/logo-loader";
 
 type LocationRow = {
   id: string;
@@ -126,7 +126,7 @@ export default function AdminLocationsPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16"><LogoLoader label="Loading…" showLabel /></div>
+        <LoadingState label="Loading…" className="mt-4" />
       ) : error ? (
         <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error} <button onClick={fetchRows} className="ml-2 font-semibold underline">Retry</button></div>
       ) : rows.length === 0 ? (
@@ -136,6 +136,27 @@ export default function AdminLocationsPage() {
         </div>
       ) : (
         <div className="mt-4">
+          {/* Phones: cards (a 5-column table doesn't fit) */}
+          <ul className="space-y-2 md:hidden">
+            {rows.map((l) => (
+              <li key={l.id} className="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm">
+                <button type="button" onClick={() => setViewRow(l)} className="block w-full min-w-0 text-left">
+                      <p className="font-semibold leading-snug text-ink">{l.city}</p>
+                      <p className="mt-0.5 text-xs text-ink-mute">{[l.state, l.country, l.pincode].filter(Boolean).join(" · ") || "—"}</p>
+                </button>
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-stone-100 pt-3">
+                  <Badge>Active</Badge>
+                  <div className="flex shrink-0 gap-1">
+                        <Button variant="ghost" size="sm" aria-label="View location" title="View" onClick={() => setViewRow(l)}><Eye className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="sm" aria-label="Edit location" title="Edit" onClick={() => openEdit(l)}><Pencil className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="sm" aria-label="Delete location" title="Delete" onClick={() => setDeleteRow(l)}><Trash2 className="h-4 w-4" /></Button>
+                      </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {/* Tablet and up: table */}
+          <div className="hidden md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -166,6 +187,7 @@ export default function AdminLocationsPage() {
               ))}
             </TableBody>
           </Table>
+          </div>
         </div>
       )}
 

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RequirementStatusBadge } from "@/components/badges";
-import { EmptyState } from "@/components/ui/states";
+import { EmptyState, LoadingState } from "@/components/ui/states";
 import { FileText } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
@@ -19,7 +19,6 @@ import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import type { RequirementStatus } from "@/types";
 import { friendlyError } from "@/lib/errors";
-import { LogoLoader } from "@/components/ui/logo-loader";
 
 type ReqRow = {
   id: string;
@@ -183,7 +182,7 @@ export default function AdminRequirementsPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16"><LogoLoader label="Loading…" showLabel /></div>
+        <LoadingState label="Loading…" className="mt-4" />
       ) : error ? (
         <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error} <button onClick={fetchRows} className="ml-2 font-semibold underline">Retry</button></div>
       ) : (

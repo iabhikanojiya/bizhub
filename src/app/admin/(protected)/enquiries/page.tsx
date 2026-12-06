@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/ui/states";
 import { useEffect, useState } from "react";
 import { EnquiryList } from "@/components/enquiry-list";
 import { createClient } from "@/lib/supabase/client";
@@ -71,10 +72,7 @@ export default function AdminEnquiriesPage() {
       <div>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-[40px] sm:leading-[1.08]">Enquiries</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">Platform-wide enquiry activity.</p>
-        <div className="mt-6 space-y-2">
-          <div className="h-12 animate-pulse rounded-2xl bg-stone-200/60" />
-          <div className="h-12 animate-pulse rounded-2xl bg-stone-200/60" />
-        </div>
+        <LoadingState className="mt-6" />
       </div>
     );
   }

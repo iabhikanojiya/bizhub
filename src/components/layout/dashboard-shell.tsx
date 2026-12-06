@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -16,6 +17,7 @@ import {
   LayoutDashboard,
   Mail,
   MapPin,
+  MoreHorizontal,
   PlusCircle,
   Settings,
   ShieldCheck,
@@ -24,6 +26,7 @@ import {
   Users,
 } from "lucide-react";
 import { Logo } from "./logo";
+import { BottomSheet, SheetClose, sheetItemClass } from "@/components/ui/bottom-sheet";
 import type { NavItem, NavIconName } from "./nav-config";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "@/components/auth/LogoutButton";
@@ -65,6 +68,7 @@ export function DashboardShell({
   subtitle,
   sidebar,
   bottomNav,
+  moreNav,
   portalLabel,
   accountName,
   viewer,
@@ -76,6 +80,8 @@ export function DashboardShell({
   subtitle?: string;
   sidebar: NavItem[];
   bottomNav?: NavItem[];
+  /** Extra mobile destinations, shown in a "More" sheet as the last bottom-nav tab. */
+  moreNav?: NavItem[];
   portalLabel: string;
   /** @deprecated kept for older callers */
   accent?: string;
@@ -86,14 +92,16 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [moreOpen, setMoreOpen] = useState(false);
   // Highlight only the most specific nav item that matches the current path
-  const allHrefs = [...sidebar, ...(bottomNav ?? [])].map((i) => i.href);
+  const allHrefs = [...sidebar, ...(bottomNav ?? []), ...(moreNav ?? [])].map((i) => i.href);
   const matches = (href: string) =>
     href === "/company" || href === "/contractor" || href === "/admin"
       ? pathname === href
       : pathname === href || pathname.startsWith(href + "/");
   const best = allHrefs.filter(matches).sort((a, b) => b.length - a.length)[0];
   const isActive = (href: string) => href === best;
+  const moreActive = !!moreNav?.some((i) => isActive(i.href));
   // Pages that already explain what's missing don't need the banner too
   const selfExplaining = profileStatus ? pathname.startsWith(profileStatus.href) || pathname.endsWith("/requirements/new") : false;
   const showBanner = profileStatus && !profileStatus.complete && !selfExplaining;
@@ -102,9 +110,12 @@ export function DashboardShell({
     <div className="min-h-dvh bg-paper">
       <header className="sticky top-3 z-40 mx-auto flex h-16 w-[calc(100%-24px)] max-w-[1400px] items-center justify-between gap-3 rounded-2xl border border-stone-200/70 bg-white/85 px-4 shadow-[0_2px_16px_rgba(0,0,0,0.05)] backdrop-blur-xl sm:w-[calc(100%-32px)] sm:px-5">
         <Logo compact />
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
           <span className="hidden max-w-[220px] truncate text-sm font-medium text-ink-soft md:block">{accountName}</span>
-          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">{portalLabel}</span>
+          {/* Role pill only where there's room; on phones the bottom nav and account menu show the role */}
+          <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 sm:inline-flex">
+            {portalLabel}
+          </span>
           {viewer ? (
             <>
               <NotificationBell viewer={viewer} />
@@ -241,7 +252,7 @@ export function DashboardShell({
 
       {bottomNav && (
         <nav
-          className="fixed inset-x-3 bottom-3 z-40 rounded-3xl border border-stone-200 bg-white/90 pb-[env(safe-area-inset-bottom)] shadow-[0_12px_40px_-12px_rgba(22,25,29,0.3)] backdrop-blur-xl lg:hidden"
+          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 select-none rounded-3xl border border-stone-200 bg-white/90 shadow-[0_12px_40px_-12px_rgba(22,25,29,0.3)] backdrop-blur-xl lg:hidden"
           aria-label="Workspace"
         >
           <div className="grid grid-cols-5">
@@ -255,24 +266,82 @@ export function DashboardShell({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-[64px] flex-col items-center justify-center gap-1 text-xs font-semibold",
+                    "flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-semibold leading-tight tracking-tight transition-transform active:scale-90 sm:text-xs",
                     active ? "text-brand-700" : "text-ink-mute",
                   )}
                 >
                   {isPost ? (
                     <span
-                      className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-[0_6px_16px_-4px_rgba(0,110,250,0.6)]"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-[0_6px_16px_-4px_rgba(0,110,250,0.6)]"
                       aria-hidden="true"
                     >
                       <Icon size={20} />
                     </span>
                   ) : (
-                    <Icon size={21} aria-hidden="true" />
+                    // App-style pill behind the active tab's icon
+                    <span
+                      className={cn(
+                        "flex h-8 w-14 max-w-full shrink-0 items-center justify-center rounded-full transition-colors",
+                        active ? "bg-brand-50" : "bg-transparent",
+                      )}
+                      aria-hidden="true"
+                    >
+                      <Icon size={21} />
+                    </span>
                   )}
-                  {isPost ? <span className="sr-only">Post requirement</span> : item.label}
+                  {isPost ? (
+                    <span className="sr-only">Post requirement</span>
+                  ) : (
+                    <span className="block w-full truncate text-center">{item.label}</span>
+                  )}
                 </Link>
               );
             })}
+            {moreNav && (
+              <BottomSheet
+                open={moreOpen}
+                onOpenChange={setMoreOpen}
+                title="More"
+                showTitle
+                trigger={
+                  <button
+                    type="button"
+                    aria-label="More pages"
+                    className={cn(
+                      "flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-semibold leading-tight tracking-tight transition-transform active:scale-90 sm:text-xs",
+                      moreActive ? "text-brand-700" : "text-ink-mute",
+                    )}
+                  >
+                    <span
+                      className={cn("flex h-8 w-14 max-w-full shrink-0 items-center justify-center rounded-full transition-colors", moreActive ? "bg-brand-50" : "bg-transparent")}
+                      aria-hidden="true"
+                    >
+                      <MoreHorizontal size={21} />
+                    </span>
+                    <span className="block w-full truncate text-center">More</span>
+                  </button>
+                }
+              >
+                <nav className="space-y-0.5" aria-label="More pages">
+                  {moreNav.map((item) => {
+                    const Icon = iconMap[item.icon];
+                    const active = isActive(item.href);
+                    return (
+                      <SheetClose asChild key={item.href}>
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(sheetItemClass, active && "bg-brand-50 text-brand-700")}
+                        >
+                          <Icon size={20} aria-hidden="true" className={active ? "text-brand-700" : "text-ink-mute"} />
+                          {item.label}
+                        </Link>
+                      </SheetClose>
+                    );
+                  })}
+                </nav>
+              </BottomSheet>
+            )}
           </div>
         </nav>
       )}

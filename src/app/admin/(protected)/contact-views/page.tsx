@@ -3,13 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Eye } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EmptyState } from "@/components/ui/states";
+import { EmptyState, LoadingState } from "@/components/ui/states";
 import { PageHeader } from "@/components/layout/page-parts";
 import { createClient } from "@/lib/supabase/client";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { friendlyError } from "@/lib/errors";
-import { LogoLoader } from "@/components/ui/logo-loader";
 
 const DAILY_LIMIT = 20; // keep in sync with contact_for() in the database
 
@@ -74,7 +73,7 @@ export default function AdminContactViewsPage() {
       {error ? (
         <p className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>
       ) : loading ? (
-        <div className="flex justify-center py-16"><LogoLoader label="Loading contact views…" showLabel /></div>
+        <LoadingState label="Loading contact views…" className="mt-4" />
       ) : rows.length === 0 ? (
         <EmptyState icon={<Eye className="h-6 w-6" />} title="No contacts revealed in this period" description="Reveals appear here as members open businesses' contact details." />
       ) : (

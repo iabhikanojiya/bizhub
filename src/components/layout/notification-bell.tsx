@@ -115,7 +115,7 @@ export function NotificationBell({ viewer }: { viewer: Viewer }) {
   return (
     <DropdownMenuPrimitive.Root onOpenChange={(o) => o && void load()}>
       <DropdownMenuPrimitive.Trigger
-        className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white text-ink-soft shadow-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+        className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white text-ink-soft shadow-sm transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
       >
         <Bell size={19} aria-hidden="true" />

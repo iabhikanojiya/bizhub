@@ -9,14 +9,13 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
-import { EmptyState } from "@/components/ui/states";
+import { EmptyState, LoadingState } from "@/components/ui/states";
 import { PageHeader } from "@/components/layout/page-parts";
 import { ClaimedBadge, VerifiedBadge } from "@/components/badges";
 import { createClient } from "@/lib/supabase/client";
 import { timeAgo } from "@/lib/format";
 import type { VerificationStatus } from "@/lib/supabase/database.types";
 import { friendlyError } from "@/lib/errors";
-import { LogoLoader } from "@/components/ui/logo-loader";
 
 type Contact = { contact_name: string | null; phone: string | null; email: string | null } | null;
 type Item = {
@@ -139,7 +138,7 @@ export default function AdminVerificationPage() {
 
       <div className="mt-6">
         {loading ? (
-        <div className="flex justify-center py-16"><LogoLoader label="Loading…" showLabel /></div>
+        <LoadingState label="Loading…" className="mt-4" />
       ) : error ? (
           <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}{" "}

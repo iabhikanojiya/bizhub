@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { VerifiedBadge, ClaimedBadge } from "@/components/badges";
-import { EmptyState } from "@/components/ui/states";
+import type { VerificationStatus } from "@/types";
+import { EmptyState, LoadingState } from "@/components/ui/states";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
@@ -18,7 +19,6 @@ import { PageHeader } from "@/components/layout/page-parts";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/errors";
-import { LogoLoader } from "@/components/ui/logo-loader";
 
 type ContractorRow = {
   id: string;
@@ -224,13 +224,35 @@ export default function AdminContractorsPage() {
       />
       <div><SearchBar value={q} onChange={setQ} placeholder="Search contractors…" /></div>
       {loading ? (
-        <div className="flex justify-center py-16"><LogoLoader label="Loading…" showLabel /></div>
+        <LoadingState label="Loading…" className="mt-4" />
       ) : error ? (
         <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error} <button onClick={fetchRows} className="ml-2 font-semibold underline">Retry</button></div>
       ) : filtered.length === 0 ? (
         <div className="mt-4"><EmptyState title="No contractors match" description="Try a different search or add a new contractor." /></div>
       ) : (
         <div className="mt-4">
+          {/* Phones: cards (a 5-column table doesn't fit) */}
+          <ul className="space-y-2 md:hidden">
+            {filtered.map((c) => (
+              <li key={c.id} className="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm">
+                <button type="button" onClick={() => setViewRow(c)} className="block w-full min-w-0 text-left">
+                      <p className="font-semibold leading-snug text-ink">{c.business_name}</p>
+                      <p className="mt-0.5 text-xs text-ink-mute">{c.city ?? "—"} · {c.worker_capacity ?? "—"} workers</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-ink-mute">{c.services.length ? c.services.map((s) => CATEGORY_MAP[s] ?? s).join(", ") : "No services"}</p>
+                </button>
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-stone-100 pt-3">
+                  <div className="flex flex-wrap gap-1.5"><ClaimedBadge status={c.claimed_by ? "claimed" : "unclaimed"} /><VerifiedBadge status={c.verification_status as VerificationStatus} /></div>
+                  <div className="flex shrink-0 gap-1">
+                        <Button variant="ghost" size="sm" aria-label="View contractor" title="View" onClick={() => setViewRow(c)}><Eye className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="sm" aria-label="Edit contractor" title="Edit" onClick={() => openEdit(c)}><Pencil className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="sm" aria-label="Delete contractor" title="Delete" onClick={() => setDeleteRow(c)}><Trash2 className="h-4 w-4" /></Button>
+                      </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {/* Tablet and up: table */}
+          <div className="hidden md:block">
           <Table>
             <TableHeader><TableRow><TableHead>Business</TableHead><TableHead>Location</TableHead><TableHead>Owner</TableHead><TableHead>Verified</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
             <TableBody>
@@ -251,6 +273,7 @@ export default function AdminContractorsPage() {
               ))}
             </TableBody>
           </Table>
+          </div>
         </div>
       )}
 

@@ -22,14 +22,17 @@ export function StatCard({
     ink: "bg-ink text-white",
   }[tone];
   return (
-    <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-ink-mute">{label}</span>
-        <span className={cn("flex h-10 w-10 items-center justify-center rounded-2xl", toneClass)} aria-hidden="true">
+    // Phones: icon on top, then value, then label (an app-style tile, so long labels never squeeze the icon).
+    // sm+: label beside the icon, value below.
+    <div className="flex min-w-0 flex-col rounded-3xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="flex flex-col-reverse items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <span className="hidden min-w-0 text-sm font-medium text-ink-mute sm:block">{label}</span>
+        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl", toneClass)} aria-hidden="true">
           <Icon size={19} />
         </span>
       </div>
-      <span className="mt-3 block font-display text-[34px] font-semibold leading-none tracking-tight text-ink">{value}</span>
+      <span className="mt-3 block font-display text-[30px] font-semibold leading-none tracking-tight text-ink sm:text-[34px]">{value}</span>
+      <span className="mt-1.5 block text-[13px] font-medium leading-snug text-ink-mute sm:hidden">{label}</span>
       {hint && <span className="mt-2 block text-[13px] text-ink-mute">{hint}</span>}
     </div>
   );

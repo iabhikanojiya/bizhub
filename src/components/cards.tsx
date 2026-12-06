@@ -18,7 +18,7 @@ export function ContractorCard({ contractor }: { contractor: Contractor }) {
   return (
     <Link
       href={`/contractors/${contractor.id}`}
-      className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-[0_16px_40px_rgba(28,25,23,0.10)]"
+      className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white transition-all active:scale-[0.98] hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-[0_16px_40px_rgba(28,25,23,0.10)]"
     >
       <span className="relative block h-44 overflow-hidden bg-cream">
         <Image
@@ -61,7 +61,7 @@ export function CompanyCard({ company, openCount }: { company: Company; openCoun
   return (
     <Link
       href={`/companies/${company.id}`}
-      className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-[0_16px_40px_rgba(28,25,23,0.10)]"
+      className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white transition-all active:scale-[0.98] hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-[0_16px_40px_rgba(28,25,23,0.10)]"
     >
       <span className="relative block h-44 overflow-hidden bg-cream">
         <Image
@@ -102,7 +102,7 @@ export function RequirementCard({ requirement, companyName }: { requirement: Req
   return (
     <Link
       href={`/requirements/${requirement.id}`}
-      className="group block rounded-3xl border border-stone-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-[0_16px_40px_rgba(28,25,23,0.10)] sm:p-6"
+      className="group block rounded-3xl border border-stone-200 bg-white p-5 transition-all active:scale-[0.98] hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-[0_16px_40px_rgba(28,25,23,0.10)] sm:p-6"
     >
       <span className="flex items-start justify-between gap-3">
         <Eyebrow>{CATEGORY_MAP[requirement.category] ?? requirement.category}</Eyebrow>
@@ -146,7 +146,7 @@ export function MyRequirementCard({ requirement }: { requirement: Requirement })
   return (
     <Link
       href={`/company/requirements`}
-      className="group block rounded-3xl border border-stone-200 bg-white p-5 transition-all hover:border-ink hover:shadow-[0_8px_24px_rgba(28,25,23,0.08)] sm:p-6"
+      className="group block rounded-3xl border border-stone-200 bg-white p-5 transition-all active:scale-[0.98] hover:border-ink hover:shadow-[0_8px_24px_rgba(28,25,23,0.08)] sm:p-6"
     >
       <span className="flex items-center justify-between gap-3">
         <Eyebrow>My Requirement · {CATEGORY_MAP[requirement.category] ?? requirement.category ?? "General"}</Eyebrow>
@@ -192,7 +192,7 @@ export function OpportunityCard({ requirement, companyName }: { requirement: Req
   return (
     <Link
       href={`/requirements/${requirement.id}`}
-      className="group block rounded-3xl border border-stone-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-[0_16px_40px_rgba(28,25,23,0.10)] sm:p-6"
+      className="group block rounded-3xl border border-stone-200 bg-white p-5 transition-all active:scale-[0.98] hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-[0_16px_40px_rgba(28,25,23,0.10)] sm:p-6"
     >
       <Eyebrow>Opportunity · {CATEGORY_MAP[requirement.category] ?? requirement.category ?? "General"}</Eyebrow>
       <span className="mt-2 block font-display text-lg font-semibold leading-snug tracking-tight text-ink group-hover:text-brand-700">

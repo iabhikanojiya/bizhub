@@ -50,10 +50,24 @@ export function LogoLoader({
   );
 }
 
-/** Centered loader filling a page area (route loading screens, empty panels). */
+/**
+ * Page loading screen.
+ * - fullScreen: whole viewport (public pages, before any layout is shown).
+ * - default: centred in the visible area under the dashboard header, so the logo
+ *   sits in the middle of the screen rather than just below the top bar.
+ * Fades in after a short delay so quick screen switches don't flash.
+ */
 export function LoadingBlock({ label = "Loading…", fullScreen = false }: { label?: string; fullScreen?: boolean }) {
   return (
-    <div className={cn("flex w-full items-center justify-center", fullScreen ? "min-h-dvh bg-paper" : "min-h-[40vh] py-16")}>
+    <div
+      className={cn(
+        "bh-loader-appear flex w-full items-center justify-center",
+        fullScreen
+          ? "min-h-dvh bg-paper"
+          : // viewport minus header + page padding (+ bottom nav below lg)
+            "min-h-[calc(100dvh-14rem)] lg:min-h-[calc(100dvh-10rem)]",
+      )}
+    >
       <LogoLoader size={fullScreen ? "lg" : "md"} label={label} showLabel={!fullScreen} />
     </div>
   );

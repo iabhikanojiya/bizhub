@@ -5,13 +5,12 @@ import { CheckCheck, Mail, MailOpen, Phone, Reply, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EmptyState } from "@/components/ui/states";
+import { EmptyState, LoadingState } from "@/components/ui/states";
 import { PageHeader } from "@/components/layout/page-parts";
 import { createClient } from "@/lib/supabase/client";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { friendlyError } from "@/lib/errors";
-import { LogoLoader } from "@/components/ui/logo-loader";
 
 type Status = "new" | "read" | "handled";
 type Message = {
@@ -106,7 +105,7 @@ export default function AdminMessagesPage() {
 
       <div className="mt-6">
         {loading ? (
-        <div className="flex justify-center py-16"><LogoLoader label="Loading…" showLabel /></div>
+        <LoadingState label="Loading…" className="mt-4" />
       ) : error ? (
           <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}{" "}

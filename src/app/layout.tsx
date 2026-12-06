@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
@@ -18,6 +18,16 @@ export const metadata: Metadata = {
       "Find trusted contractors for your plant or warehouse — or discover companies looking for your services.",
     type: "website",
   },
+  // "Add to Home Screen" opens full-screen like an app
+  appleWebApp: { capable: true, title: "BizHub", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Lets the bottom nav and sheets pad around the iPhone home indicator (env(safe-area-inset-*))
+  viewportFit: "cover",
+  themeColor: "#f7f8fa",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

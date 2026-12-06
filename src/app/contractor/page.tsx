@@ -117,7 +117,7 @@ export default async function ContractorDashboard() {
               <li key={e.id} className="min-w-0">
                   <Link
                     href={`/contractor/enquiries/${e.id}`}
-                    className={`block rounded-3xl border bg-white p-4 shadow-sm transition-colors hover:border-stone-300 ${e.unread ? "border-brand-200 ring-1 ring-brand-100" : "border-stone-200"}`}
+                    className={`block rounded-3xl border bg-white p-4 shadow-sm transition-all active:scale-[0.98] hover:border-stone-300 ${e.unread ? "border-brand-200 ring-1 ring-brand-100" : "border-stone-200"}`}
                   >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
